@@ -91,6 +91,34 @@ pub extern "system" fn Java_uk_hideapp_hide_core_Native_closeCover<'caller>(
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+/// Hides `text`, UTF-8 as the facade counts it, in the cover image at `cover` as an open message
+/// (`Native.hide`), and returns the PNG that carries it. The engine reopened the PNG and got the
+/// same text back before returning it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_hide<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    cover: jlong,
+    text: JByteArray<'caller>,
+    decoder: JObject<'caller>,
+) -> JByteArray<'caller> {
+    unowned
+        .with_env(|env| -> Result<JByteArray<'caller>> {
+            let cover = opened(cover)?;
+            let text = String::from_utf8(env.convert_byte_array(&text)?)
+                .map_err(|_| Error::WrongJValueType("UTF-8", "bytes"))?;
+            let hide = Hide::new(SystemDecoder {
+                vm: env.get_java_vm()?,
+                decoder: env.new_global_ref(&decoder)?,
+            });
+            match hide.hide(&text, cover) {
+                Ok(hidden) => env.byte_array_from_slice(&hidden.png),
+                Err(error) => Err(throw(env, error)),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// Extracts the message hidden in `file`, a PNG or a JPEG read as it is (`Native.extract`), as the
 /// identity whose secret key is `secret_key`, or as none when it is null. What comes back is the
 /// text, `open` or `addressed`, and the code of whoever addressed it (null for an open message).

@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET, and no other permission yet (ADR-0006). -->
+<!-- No INTERNET (ADR-0006). The one permission is storage on Android 8 and 9, asked for only when
+     the image is saved to the gallery; from Android 10 the gallery takes it without one. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <application
         android:icon="@mipmap/ic_launcher"
@@ -11,11 +16,28 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The image Ocultar wrote, lent to the destination chosen in the share sheet. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/files" />
+        </provider>
+
+        <!-- Told by the share sheet which destination was chosen for that image. -->
+        <receiver
+            android:name=".hide.ShareChosenReceiver"
+            android:exported="false" />
     </application>
 </manifest>

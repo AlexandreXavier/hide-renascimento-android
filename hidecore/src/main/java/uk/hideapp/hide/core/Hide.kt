@@ -30,6 +30,27 @@ object Hide {
     }
 
     /**
+     * The largest file opened as a cover image: a larger one is [HideError.ImageTooLarge] without
+     * being opened, so whoever reads the file needs to read no more than one byte past it.
+     */
+    const val COVER_FILE_LIMIT = 64 * 1024 * 1024
+
+    /**
+     * Hides [text] in [cover] as an open message, which anyone with the image extracts.
+     *
+     * The image returned was reopened and gave the same text back; one that does not is never
+     * returned, and the error is [HideError.VerificationFailed]. The cover is not changed, and can
+     * carry another message.
+     *
+     * @throws HideError when the text is empty or does not fit.
+     */
+    fun hide(text: String, cover: CoverImage): HiddenImage {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        val png = cover.withAddress { address -> engine { Native.hide(address, bytes, decoder) } }
+        return HiddenImage(png = png, size = cover.size, textBytes = bytes.size)
+    }
+
+    /**
      * The most bytes Extrair reads: a larger file is [HideError.ImageTooLarge] without being opened,
      * so whoever reads the file needs to read no more than one byte past it.
      */
