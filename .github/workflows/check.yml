@@ -1,10 +1,12 @@
-# On every push and pull request: the engine's bridge (hide-android) formatted and
-# clippy-clean, the app built for both shipped ABIs with lint, the APK's promises
-# checked (scripts/check-apk.sh), and the instrumented tests run on an Android 16
-# emulator. The debug APK is kept as an artifact.
+# On every pull request and every push to main: the engine's bridge (hide-android)
+# formatted and clippy-clean, the app built for both shipped ABIs with lint, the APK's
+# promises checked (scripts/check-apk.sh), and the instrumented tests run on an Android 16
+# emulator. The debug APK is kept as an artifact. A branch with a pull request runs once,
+# not once for the push and again for the pull request.
 name: check
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 concurrency:
