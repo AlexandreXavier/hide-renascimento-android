@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What leaves this device in a backup or a transfer up to Android 11 (ADR-0003), where
+     android:allowBackup="false" already turns both off. Should a manufacturer's backup not
+     follow it, the identity still stays: it lives in no_backup, left out here by name as well. -->
+<full-backup-content>
+    <exclude domain="root" path="no_backup" />
+</full-backup-content>

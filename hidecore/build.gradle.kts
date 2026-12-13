@@ -93,4 +93,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.zxing.core)
 }

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The texts that HIDE para Android has and the iPhone's catalog does not: where the system draws
      and names the control there (Extrair's PasteButton, the back button), where the iPhone names a
-     place of iOS (Fotografias, as the gallery), and where only Android can fail (HEIC). Edited by
+     place of iOS (Fotografias, as the gallery), where only Android can fail (HEIC), and where only
+     Android loses something (uninstalling deletes the identity, ADR-0003). Edited by
      hand, unlike strings.xml. -->
 <resources>
     <string name="paste">Colar</string>
@@ -11,4 +12,5 @@
     <string name="gallery_denied">A HIDE não tem autorização para guardar na galeria. Pode dá-la nas Definições.</string>
     <string name="save_to_gallery_failed">Não foi possível guardar a imagem na galeria.</string>
     <string name="error_heic_unsupported">Este Android não consegue abrir imagens HEIC. Escolha uma fotografia em JPEG ou PNG.</string>
+    <string name="uninstall_deletes_identity">Desinstalar a HIDE apaga a identidade: as mensagens destinadas a ela deixam de poder ser extraídas.</string>
 </resources>

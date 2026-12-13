@@ -34,6 +34,18 @@ internal object Native {
      * none when it is null: the text, `open` or `addressed`, and the sender's code or null.
      */
     @JvmStatic external fun extract(file: ByteArray, decoder: SystemImageDecoder, secretKey: ByteArray?): Array<String?>
+
+    /** The secret key of a new identity, which the engine made and does not keep. */
+    @JvmStatic external fun newSecretKey(): ByteArray
+
+    /** The code of the identity whose secret key is [secretKey]. */
+    @JvmStatic external fun code(secretKey: ByteArray): String
+
+    /** The link another person opens to save [code] as a contact. */
+    @JvmStatic external fun link(code: String): String
+
+    /** The QR code of [text] as a PNG, [scale] pixels per module, or null when it does not fit. */
+    @JvmStatic external fun qrPng(text: String, scale: Int): ByteArray?
 }
 
 /** A failure of the engine, with the HIDE web's code for it, which [HideError.of] turns into one. */

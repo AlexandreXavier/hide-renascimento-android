@@ -29,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -106,23 +107,40 @@ fun FormNote(
     }
 }
 
-/** A row of a [FormSection] that acts: an icon and a title, dimmed while it is not [enabled]. */
+/**
+ * A row of a [FormSection] that acts: a title after its icon, if it has one, dimmed while it is not
+ * [enabled].
+ */
 @Composable
-fun FormButton(title: String, @DrawableRes icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+fun FormButton(title: String, @DrawableRes icon: Int?, enabled: Boolean = true, onClick: () -> Unit) {
     val color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.38f)
     ListItem(
         headlineContent = { Text(title, color = color) },
-        leadingContent = { Icon(painterResource(icon), contentDescription = null, tint = color) },
+        leadingContent = icon?.let { { Icon(painterResource(it), contentDescription = null, tint = color) } },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     )
 }
 
-/** The line between two rows of a [FormSection]. */
+/** A row of a [FormSection] that opens another screen: the iPhone's `NavigationLink`, with its icon. */
 @Composable
-fun FormDivider() {
+fun FormLink(title: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        leadingContent = { Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+/**
+ * The line between two rows of a [FormSection], from where their text starts: after the icon of a
+ * row that has one, by default.
+ */
+@Composable
+fun FormDivider(start: Dp = 56.dp) {
     HorizontalDivider(
-        modifier = Modifier.padding(start = 56.dp),
+        modifier = Modifier.padding(start = start),
         color = MaterialTheme.colorScheme.outlineVariant,
     )
 }

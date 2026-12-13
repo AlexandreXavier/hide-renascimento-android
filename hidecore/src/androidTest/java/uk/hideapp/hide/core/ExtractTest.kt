@@ -77,10 +77,7 @@ class ExtractTest {
         assertEquals("IMAGE_TOO_LARGE", assertThrows(HideError::class.java) { Hide.extract(file) }.code)
     }
 
-    private fun identity(label: String) = WebFixtures.index.getJSONObject("testIdentities").getJSONObject(label)
+    private fun code(label: String) = WebFixtures.testIdentity(label).getString("code")
 
-    private fun code(label: String) = identity(label).getString("code")
-
-    private fun secretKey(label: String): ByteArray =
-        identity(label).getString("secretKey").chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    private fun secretKey(label: String): ByteArray = WebFixtures.secretKey(label)
 }

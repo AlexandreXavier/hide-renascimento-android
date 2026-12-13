@@ -13,4 +13,14 @@ internal object WebFixtures {
     fun file(name: String): ByteArray = assets.open("web/$name").use { it.readBytes() }
 
     val index: JSONObject by lazy { JSONObject(String(file("index.json"), Charsets.UTF_8)) }
+
+    /** The labels of the three test identities: «remetente», «destinatario» and «terceira». */
+    val testIdentities: List<String> get() = index.getJSONObject("testIdentities").keys().asSequence().filter { it != "warning" }.toList()
+
+    /** The test identity named [label] in the index: its secret and public keys and its code. */
+    fun testIdentity(label: String): JSONObject = index.getJSONObject("testIdentities").getJSONObject(label)
+
+    /** The secret key of the test identity named [label]. */
+    fun secretKey(label: String): ByteArray =
+        testIdentity(label).getString("secretKey").chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 }
