@@ -22,6 +22,12 @@ internal object Native {
 
     /** Frees the cover image at [cover], which is not used again. */
     @JvmStatic external fun closeCover(cover: Long)
+
+    /**
+     * Extracts the message hidden in [file] as the identity whose secret key is [secretKey], or as
+     * none when it is null: the text, `open` or `addressed`, and the sender's code or null.
+     */
+    @JvmStatic external fun extract(file: ByteArray, decoder: SystemImageDecoder, secretKey: ByteArray?): Array<String?>
 }
 
 /** A failure of the engine, with the HIDE web's code for it, which [HideError.of] turns into one. */

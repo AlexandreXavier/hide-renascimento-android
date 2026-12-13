@@ -9,9 +9,12 @@
 //! A failure of the engine reaches Kotlin as an `EngineFailure` whose message is the HIDE web's code
 //! for it ([`HideError::code`]); anything else, a panic included, as a `RuntimeException`.
 
-use hide_core::{CoverImage, Hide, HideError, ImageDecoder, PixelImage, Size};
+use hide_core::{
+    CoverImage, Hide, HideError, Identity, ImageDecoder, Kind, MemoryIdentityStorage, PixelImage,
+    Size,
+};
 use jni::errors::{Error, Result, ThrowRuntimeExAndDefault};
-use jni::objects::{JByteArray, JClass, JIntArray, JObject};
+use jni::objects::{JByteArray, JClass, JIntArray, JObject, JObjectArray, JString};
 use jni::refs::Global;
 use jni::sys::{jint, jlong};
 use jni::{Env, EnvUnowned, JValue, JavaVM, jni_sig, jni_str};
@@ -84,6 +87,53 @@ pub extern "system" fn Java_uk_hideapp_hide_core_Native_closeCover<'caller>(
                 drop(unsafe { Box::from_raw(cover as *mut CoverImage) });
             }
             Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// Extracts the message hidden in `file`, a PNG or a JPEG read as it is (`Native.extract`), as the
+/// identity whose secret key is `secret_key`, or as none when it is null. What comes back is the
+/// text, `open` or `addressed`, and the code of whoever addressed it (null for an open message).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_extract<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    file: JByteArray<'caller>,
+    decoder: JObject<'caller>,
+    secret_key: JByteArray<'caller>,
+) -> JObjectArray<'caller, JString<'caller>> {
+    unowned
+        .with_env(|env| -> Result<JObjectArray<'caller, JString<'caller>>> {
+            let file = env.convert_byte_array(&file)?;
+            let hide = Hide::new(SystemDecoder {
+                vm: env.get_java_vm()?,
+                decoder: env.new_global_ref(&decoder)?,
+            });
+            let extracted = if secret_key.is_null() {
+                hide.extract(&file)
+            } else {
+                let secret_key = env.convert_byte_array(&secret_key)?;
+                let identity = Identity::new(MemoryIdentityStorage::with_secret_key(&secret_key));
+                hide.extract_as(&file, &identity)
+            };
+            let message = match extracted {
+                Ok(message) => message,
+                Err(error) => return Err(throw(env, error)),
+            };
+            let kind = match message.kind {
+                Kind::Open => "open",
+                Kind::Addressed => "addressed",
+            };
+            let answer = env.new_object_type_array::<JString>(3, JString::null())?;
+            let text = env.new_string(&message.text)?;
+            answer.set_element(env, 0, &text)?;
+            let kind = env.new_string(kind)?;
+            answer.set_element(env, 1, &kind)?;
+            if let Some(sender) = &message.sender_code {
+                let sender = env.new_string(sender)?;
+                answer.set_element(env, 2, &sender)?;
+            }
+            Ok(answer)
         })
         .resolve::<ThrowRuntimeExAndDefault>()
 }

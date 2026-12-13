@@ -28,4 +28,31 @@ object Hide {
             }
         return CoverImage(address, facts)
     }
+
+    /**
+     * The most bytes Extrair reads: a larger file is [HideError.ImageTooLarge] without being opened,
+     * so whoever reads the file needs to read no more than one byte past it.
+     */
+    const val EXTRACT_FILE_LIMIT = 20 * 1024 * 1024
+
+    /**
+     * Extracts the message hidden in [file], a PNG or a JPEG read as it is, without any conversion:
+     * a converted copy no longer carries the message. Every text returned passed its integrity
+     * check.
+     *
+     * Until this device has an identity, an addressed message is [HideError.NotForYou].
+     *
+     * @throws HideError when there is no message to give.
+     */
+    fun extract(file: ByteArray): ExtractedMessage = extract(file, secretKey = null)
+
+    /** Extracts as the identity whose secret key is [secretKey]; the tests' identities, for now. */
+    internal fun extract(file: ByteArray, secretKey: ByteArray?): ExtractedMessage {
+        val (text, kind, sender) = engine { Native.extract(file, decoder, secretKey) }
+        return ExtractedMessage(
+            text = checkNotNull(text),
+            kind = if (kind == "addressed") ExtractedMessage.Kind.Addressed else ExtractedMessage.Kind.Open,
+            senderCode = sender,
+        )
+    }
 }

@@ -14,7 +14,9 @@ A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad
 | Capas HEIC | Abrem sempre (ImageIO) | Abrem onde o sistema as descodifica; noutros casos são recusadas com uma mensagem | ADR-0005 |
 | Ler QR | Só em aparelhos com chip A12 ou mais recente, nunca no simulador | Em qualquer aparelho com câmara (CameraX e o leitor do `hide-core`) | ADR-0006 |
 | «Nova mensagem» | Aparece quando uma partilha é concluída ou a imagem fica em Fotografias | Aparece quando se escolhe um destino na folha de partilha ou a imagem fica na galeria | A folha de partilha do Android diz o destino escolhido, não se a partilha terminou |
-| Colar imagem (Extrair) | `PasteButton` do sistema, sem aviso | Botão ativo só quando a área de transferência tem uma imagem; o sistema avisa que a HIDE colou | Comportamento do sistema |
+| Colar imagem (Extrair) | `PasteButton` do sistema, cheio e com o texto na língua do sistema, sem aviso | Uma linha como «Fotografias» e «Ficheiros», com o texto da app, ativa só quando a área de transferência tem um PNG ou um JPEG; ao colar, o sistema avisa que a HIDE colou | Comportamento do sistema |
+| «Fotografias» (Extrair) | `PhotosPicker` com o ficheiro original | O seletor de fotografias do sistema, que também dá o ficheiro original; num aparelho sem ele, o seletor de documentos, só com imagens | Comportamento do sistema |
+| Erros (Extrair) | Texto na cor normal, depois do triângulo | Texto e ícone `warning` na cor de erro do esquema | Spec (#1), «Aspeto» |
 | Copiar mensagem extraída | Texto normal | Marcado como sensível, para o Android 13+ não o mostrar na pré-visualização da área de transferência | Comportamento do sistema |
 | Guardar a imagem | Pede autorização «só adicionar» a Fotografias | Grava na galeria sem permissão a partir do Android 10; no Android 8 e 9 pede a permissão de armazenamento | Comportamento do sistema |
 | Abrir com «HIDE» na partilha | Extensão de partilha numa folha por cima da app de origem | Atividade em diálogo por cima da app de origem, com os mesmos estados e botões | Comportamento do sistema |

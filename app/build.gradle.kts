@@ -41,6 +41,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    sourceSets {
+        // The images written by the HIDE web, which :hidecore's tests also read: one copy of them.
+        getByName("androidTest").assets.srcDir("../hidecore/src/androidTest/assets")
+    }
+
     buildFeatures {
         compose = true
     }
@@ -62,6 +67,8 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.activity.compose)
     implementation(libs.navigation.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
     debugImplementation(libs.compose.ui.tooling)
 
     androidTestImplementation(platform(libs.compose.bom))
