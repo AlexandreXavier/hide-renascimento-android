@@ -1,0 +1,73 @@
+# On every push and pull request: the engine's bridge (hide-android) formatted and
+# clippy-clean, the app built for both shipped ABIs with lint, the APK's promises
+# checked (scripts/check-apk.sh), and the instrumented tests run on an Android 16
+# emulator. The debug APK is kept as an artifact.
+name: check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: check-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NDK_VERSION: 29.0.14206865
+      CARGO_NDK_VERSION: 4.1.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # The NDK of gradle/libs.versions.toml, so cargo-ndk and the app use the same.
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+      # The toolchain of hide-android/rust-toolchain.toml (1.99.1, with both Android targets).
+      - run: rustup toolchain install
+        working-directory: hide-android
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk
+            hide-android/target
+          key: cargo-${{ runner.os }}-${{ env.CARGO_NDK_VERSION }}-${{ hashFiles('hide-android/Cargo.lock', 'hide-android/rust-toolchain.toml') }}
+      - run: command -v cargo-ndk || cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
+      - run: cargo fmt --check
+        working-directory: hide-android
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: hide-android
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew assembleDebug lint testDebugUnitTest
+      - run: scripts/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hide-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      # The emulator needs KVM.
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The same system image as the local AVD hide-api36 (scripts/emulator.sh).
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: ./gradlew connectedDebugAndroidTest
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            app/build/reports
+            hidecore/build/reports
+          if-no-files-found: ignore

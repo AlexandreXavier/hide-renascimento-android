@@ -1,0 +1,34 @@
+# The engine of HIDE para Android: the hide-core of HIDE para Mac, Windows e Linux, pinned to a
+# commit, behind a JNI written by hand (ADR-0001). Built by cargo-ndk from the Gradle build of
+# :hidecore, which loads libhide_android.so.
+[package]
+name = "hide-android"
+description = "The JNI between HIDE para Android's Kotlin facade and hide-core (ADR-0001)."
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+# Exact versions only, as in hide-core's workspace. Licences: MIT, Apache, BSD or CC0 (ADR-0006).
+[dependencies]
+# Updating the engine is changing this commit; a fix to the engine is made in its repository.
+hide-core = { git = "https://github.com/AlexandreXavier/hide-renascimento-desktop", rev = "5bc12fd6ccfb7040c50821e06d279c1884cb9e84" }
+jni = { version = "=0.22.4", default-features = false }
+
+# hide-core's workspace patches crates.io, and a patch only applies in the workspace that builds:
+# it is repeated here. rxing's chrono would ask iana-time-zone for the time zone, which nothing
+# here needs; the stand-in answers that there is none and brings in no crate of Android's.
+[patch.crates-io]
+iana-time-zone = { git = "https://github.com/AlexandreXavier/hide-renascimento-desktop", rev = "5bc12fd6ccfb7040c50821e06d279c1884cb9e84" }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+# Always built in release, even for the debug APK: the engine in debug is too slow to open a photo.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

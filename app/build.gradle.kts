@@ -1,0 +1,76 @@
+// HIDE para Android: the app, uk.hideapp.hide (issue #1). It talks to the engine only through
+// :hidecore's facade.
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "uk.hideapp.hide"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "uk.hideapp.hide"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The two ABIs the engine is built for; no 32-bit devices (issue #1, «Out of Scope»).
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+
+    androidResources {
+        // English, Portuguese and Spanish, and nothing else, not even from a library: a device in any
+        // other language sees the app in English.
+        localeFilters += listOf("en", "pt", "es")
+        // The app's language can be chosen in the system's settings (Android 13+).
+        generateLocaleConfig = true
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    lint {
+        // compileSdk and targetSdk are 36 (issue #1) and the AndroidX versions are the last that
+        // build with it (gradle/libs.versions.toml): newer ones are not an option yet.
+        disable += listOf("OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion")
+        // A themed (monochrome) icon needs a one-colour drawing of the portrait, which HIDE does not
+        // have yet: until then Android 13+ shows the portrait in colour when icons are themed.
+        disable += "MonochromeLauncherIcon"
+        warningsAsErrors = true
+    }
+}
+
+dependencies {
+    implementation(project(":hidecore"))
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.activity.compose)
+    implementation(libs.navigation.compose)
+    debugImplementation(libs.compose.ui.tooling)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.junit)
+}

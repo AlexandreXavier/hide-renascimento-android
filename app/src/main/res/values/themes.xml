@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window before Compose draws: the scheme's surface, light or dark as the system is. The
+     colours of the app are Compose's (uk.hideapp.hide.theme). -->
+<resources>
+    <style name="Theme.Hide" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/surface</item>
+    </style>
+</resources>

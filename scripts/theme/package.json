@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Generates the static Material 3 colour scheme of HIDE para Android from the HIDE green (ADR-0002).",
+  "type": "module",
+  "dependencies": {
+    "@material/material-color-utilities": "0.3.0"
+  }
+}

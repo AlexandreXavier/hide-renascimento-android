@@ -5,6 +5,7 @@ A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad
 | Onde | HIDE para iPhone e iPad | HIDE para Android | Porquê |
 | --- | --- | --- | --- |
 | Aspeto | Formulários agrupados, SF, SF Symbols, cores do sistema | Componentes Material 3, fonte do sistema, Material Symbols, o mesmo verde de destaque, sem cores dinâmicas | ADR-0002 |
+| Ícone da app | O retrato a toda a área, cortado pelo sistema em quadrado arredondado | Ícone adaptativo: o retrato inteiro na zona segura de 72 dp, com uma margem desfocada à volta, para que nenhuma máscara do launcher corte o rosto | Comportamento do sistema |
 | Separadores | `TabView` em baixo no iPhone, em cima no iPad | Barra de navegação em baixo; navigation rail a partir de 600 dp | ADR-0002 |
 | Voltar | Botão com chevron e gesto a partir da borda | Gesto e botão de voltar do sistema, com pré-visualização (predictive back) | ADR-0002 |
 | Identidade | Sobrevive a apagar a app | Desinstalar apaga a identidade | ADR-0003 |
