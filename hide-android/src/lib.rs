@@ -9,9 +9,11 @@
 //! A failure of the engine reaches Kotlin as an `EngineFailure` whose message is the HIDE web's code
 //! for it ([`HideError::code`]); anything else, a panic included, as a `RuntimeException`.
 
+use std::sync::{Arc, Mutex};
+
 use hide_core::{
-    CoverImage, Hide, HideError, Identity, ImageDecoder, Kind, MemoryIdentityStorage, PixelImage,
-    Size,
+    CoverImage, Hide, HideError, Identity, IdentityStorage, ImageDecoder, Kind,
+    MemoryIdentityStorage, PixelImage, Size, StorageError, qr_png,
 };
 use jni::errors::{Error, Result, ThrowRuntimeExAndDefault};
 use jni::objects::{JByteArray, JClass, JIntArray, JObject, JObjectArray, JString};
@@ -164,6 +166,103 @@ pub extern "system" fn Java_uk_hideapp_hide_core_Native_extract<'caller>(
             Ok(answer)
         })
         .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The secret key of a new identity (`Native.newSecretKey`), made by the engine. The facade keeps
+/// it, in the Keystore's care; the engine keeps nothing.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_newSecretKey<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+) -> JByteArray<'caller> {
+    unowned
+        .with_env(|env| -> Result<JByteArray<'caller>> {
+            let made = Made::default();
+            if let Err(error) = Identity::new(made.clone()).create() {
+                return Err(throw(env, error));
+            }
+            let secret_key = made
+                .0
+                .lock()
+                .map_err(|_| Error::NullPtr("secret key"))?
+                .clone();
+            let secret_key = secret_key.ok_or(Error::NullPtr("secret key"))?;
+            env.byte_array_from_slice(&secret_key)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The code of the identity whose secret key is `secret_key` (`Native.code`): its `npub`, as the
+/// HIDE web and the other HIDE write it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_code<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    secret_key: JByteArray<'caller>,
+) -> JString<'caller> {
+    unowned
+        .with_env(|env| -> Result<JString<'caller>> {
+            let secret_key = env.convert_byte_array(&secret_key)?;
+            let identity = Identity::new(MemoryIdentityStorage::with_secret_key(&secret_key));
+            match identity.code() {
+                Ok(Some(code)) => env.new_string(&code),
+                Ok(None) => Err(throw(env, HideError::IdentityUnavailable)),
+                Err(error) => Err(throw(env, error)),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The link another person opens to save `code` as a contact (`Native.link`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_link<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    code: JString<'caller>,
+) -> JString<'caller> {
+    unowned
+        .with_env(|env| -> Result<JString<'caller>> {
+            let code = code.try_to_string(env)?;
+            env.new_string(Identity::link(&code))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The QR code of `text` as a PNG, `scale` pixels per module with the white border readers expect
+/// (`Native.qrPng`), or null when the text does not fit in one.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_qrPng<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    text: JString<'caller>,
+    scale: jint,
+) -> JByteArray<'caller> {
+    unowned
+        .with_env(|env| -> Result<JByteArray<'caller>> {
+            let text = text.try_to_string(env)?;
+            let scale = usize::try_from(scale).unwrap_or(0);
+            match qr_png(&text, scale) {
+                Some(png) => env.byte_array_from_slice(&png),
+                None => Ok(JByteArray::null()),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// Where a new identity is made: it keeps the secret key the engine made, for newSecretKey to hand
+/// over, and is dropped with it.
+#[derive(Clone, Default)]
+struct Made(Arc<Mutex<Option<Vec<u8>>>>);
+
+impl IdentityStorage for Made {
+    fn secret_key(&self) -> std::result::Result<Option<Vec<u8>>, StorageError> {
+        Ok(self.0.lock().map_err(|e| e.to_string())?.clone())
+    }
+
+    fn keep(&self, secret_key: &[u8]) -> std::result::Result<Vec<u8>, StorageError> {
+        let mut kept = self.0.lock().map_err(|e| e.to_string())?;
+        Ok(kept.get_or_insert_with(|| secret_key.to_vec()).clone())
+    }
 }
 
 /// The cover image at an address openCover returned and closeCover has not freed.

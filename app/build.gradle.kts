@@ -79,4 +79,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.espresso.intents)
     androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.zxing.core)
 }

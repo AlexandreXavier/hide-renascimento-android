@@ -28,6 +28,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import uk.hideapp.hide.contacts.ContactsScreen
+import uk.hideapp.hide.contacts.IdentityModel
+import uk.hideapp.hide.contacts.MyCodeScreen
 import uk.hideapp.hide.extract.ExtractScreen
 import uk.hideapp.hide.hide.HiddenResultScreen
 import uk.hideapp.hide.hide.HideModel
@@ -37,6 +39,8 @@ import uk.hideapp.hide.theme.HideTheme
 
 private const val HIDE_COMPOSE = "hide/compose"
 private const val HIDE_RESULT = "hide/result"
+private const val CONTACTS_LIST = "contacts/list"
+private const val MY_CODE = "contacts/my-code"
 
 /** The model of Ocultar, which lives as long as its tab's graph; [entry] is one of its screens. */
 @Composable
@@ -64,6 +68,8 @@ enum class Tab(
 @Composable
 fun Root() {
     val navController = rememberNavController()
+    // The identity of this device, one for every tab, as RootView gives it to them on the iPhone.
+    val identity: IdentityModel = viewModel()
     val entry by navController.currentBackStackEntryAsState()
     Scaffold(
         // The bar takes the bottom inset; each tab takes the top one with its own app bar.
@@ -107,7 +113,11 @@ fun Root() {
                 }
             }
             composable(Tab.Extract.route) { ExtractScreen() }
-            composable(Tab.Contacts.route) { ContactsScreen() }
+            // Contactos and «O meu código», two screens of one tab.
+            navigation(route = Tab.Contacts.route, startDestination = CONTACTS_LIST) {
+                composable(CONTACTS_LIST) { ContactsScreen(onMyCode = { navController.navigate(MY_CODE) }) }
+                composable(MY_CODE) { MyCodeScreen(identity, onBack = { navController.popBackStack() }) }
+            }
         }
     }
 }

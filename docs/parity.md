@@ -9,6 +9,9 @@ A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad
 | Separadores | `TabView` em baixo no iPhone, em cima no iPad | Barra de navegação em baixo; navigation rail a partir de 600 dp | ADR-0002 |
 | Voltar | Botão com chevron e gesto a partir da borda | Gesto e botão de voltar do sistema, com pré-visualização (predictive back) | ADR-0002 |
 | Identidade | Sobrevive a apagar a app | Desinstalar apaga a identidade | ADR-0003 |
+| «A minha identidade» (O meu código) | Explica que a identidade pertence ao dispositivo e não tem cópia | O mesmo texto, seguido de «Desinstalar a HIDE apaga a identidade: as mensagens destinadas a ela deixam de poder ser extraídas.» | ADR-0003 |
+| QR (O meu código) | CoreImage, correção M, sem margem própria, num fundo branco de 12 pt de margem | Desenhado pelo motor (`hide-core`), correção M, com a margem de 4 módulos que os leitores pedem, no mesmo fundo branco; até 260 dp de largura | Spec (#1), «QR»: o motor desenha o QR em todas as HIDE |
+| Lista de Contactos | «O meu código» com chevron, depois os contactos | «O meu código» sem chevron, como as listas Material; os contactos chegam com o #6 | ADR-0002 e ordem dos tickets |
 | Contactos | `contactos.json` no contentor da app | Só passam na transferência direta entre telemóveis; nunca na cópia para a cloud | ADR-0003 |
 | Ligação de contacto | Abre a app em qualquer versão suportada | Abre a app só a partir do Android 15; antes abre a HIDE web | ADR-0004 |
 | Capas HEIC | Abrem sempre (ImageIO) | Abrem onde o sistema as descodifica; noutros casos são recusadas com uma mensagem | ADR-0005 |
