@@ -10,6 +10,8 @@ ndk = "29.0.14206865"
 compose-bom = "2026.06.01"
 activity-compose = "1.13.0"
 navigation-compose = "2.9.8"
+# The lifecycle that navigation-compose 2.9.8 brings.
+lifecycle = "2.9.4"
 exifinterface = "1.4.2"
 annotation = "1.9.1"
 androidx-test-runner = "1.7.0"
@@ -27,6 +29,8 @@ compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation-compose" }
+lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }

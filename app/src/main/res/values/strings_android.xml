@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts that HIDE para Android has and the iPhone's catalog does not, because there the system
+     draws and names the control (Extrair's PasteButton). Edited by hand, unlike strings.xml. -->
+<resources>
+    <string name="paste">Paste</string>
+</resources>
