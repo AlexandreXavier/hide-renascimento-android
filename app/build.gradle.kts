@@ -49,9 +49,6 @@ android {
         // compileSdk and targetSdk are 36 (issue #1) and the AndroidX versions are the last that
         // build with it (gradle/libs.versions.toml): newer ones are not an option yet.
         disable += listOf("OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion")
-        // A themed (monochrome) icon needs a one-colour drawing of the portrait, which HIDE does not
-        // have yet: until then Android 13+ shows the portrait in colour when icons are themed.
-        disable += "MonochromeLauncherIcon"
         warningsAsErrors = true
     }
 }
