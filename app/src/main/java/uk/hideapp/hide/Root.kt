@@ -12,20 +12,38 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import uk.hideapp.hide.contacts.ContactsScreen
 import uk.hideapp.hide.extract.ExtractScreen
+import uk.hideapp.hide.hide.HiddenResultScreen
+import uk.hideapp.hide.hide.HideModel
 import uk.hideapp.hide.hide.HideScreen
+import uk.hideapp.hide.hide.ResultScreenLeaving
 import uk.hideapp.hide.theme.HideTheme
+
+private const val HIDE_COMPOSE = "hide/compose"
+private const val HIDE_RESULT = "hide/result"
+
+/** The model of Ocultar, which lives as long as its tab's graph; [entry] is one of its screens. */
+@Composable
+private fun hideModel(navController: NavHostController, entry: NavBackStackEntry): HideModel {
+    val graph = remember(entry) { navController.getBackStackEntry(Tab.Hide.route) }
+    return viewModel(graph)
+}
 
 /** The three things the app does, one tab each (RootView of HIDE para iPhone e iPad). */
 enum class Tab(
@@ -77,7 +95,17 @@ fun Root() {
             startDestination = Tab.Hide.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
-            composable(Tab.Hide.route) { HideScreen() }
+            // Ocultar and its result, two screens of one tab that share its model.
+            navigation(route = Tab.Hide.route, startDestination = HIDE_COMPOSE) {
+                composable(HIDE_COMPOSE) { entry ->
+                    HideScreen(hideModel(navController, entry), onHidden = { navController.navigate(HIDE_RESULT) })
+                }
+                composable(HIDE_RESULT) { entry ->
+                    val model = hideModel(navController, entry)
+                    viewModel<ResultScreenLeaving>().left = model::resultClosed
+                    HiddenResultScreen(model, onBack = { navController.popBackStack(HIDE_COMPOSE, inclusive = false) })
+                }
+            }
             composable(Tab.Extract.route) { ExtractScreen() }
             composable(Tab.Contacts.route) { ContactsScreen() }
         }

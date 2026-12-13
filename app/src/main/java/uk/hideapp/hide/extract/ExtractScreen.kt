@@ -2,7 +2,6 @@ package uk.hideapp.hide.extract
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -33,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -41,17 +39,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.io.ByteArrayOutputStream
-import java.io.FileNotFoundException
 import uk.hideapp.hide.Form
 import uk.hideapp.hide.FormButton
 import uk.hideapp.hide.FormDivider
+import uk.hideapp.hide.FormNote
 import uk.hideapp.hide.FormSection
 import uk.hideapp.hide.R
 import uk.hideapp.hide.TabScreen
 import uk.hideapp.hide.core.ExtractedMessage
 import uk.hideapp.hide.core.Hide
 import uk.hideapp.hide.explanation
+import uk.hideapp.hide.read
 
 /** The types Extrair takes, from Ficheiros and from the clipboard: the only two that carry a message. */
 private val imageTypes = arrayOf("image/png", "image/jpeg")
@@ -67,7 +65,7 @@ fun ExtractScreen(model: ExtractModel = viewModel()) {
     // The application's, which outlives the screen while a file is still being read.
     val files = remember(context) { context.applicationContext.contentResolver }
     val clipboard = remember(context) { context.getSystemService(ClipboardManager::class.java) }
-    val extract = { uri: Uri? -> model.extract { files.readImage(uri) } }
+    val extract = { uri: Uri? -> model.extract { files.read(uri, Hide.EXTRACT_FILE_LIMIT) } }
 
     // The photo picker hands over the file as it is: a converted copy would not carry the message.
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -105,7 +103,7 @@ fun ExtractScreen(model: ExtractModel = viewModel()) {
 private fun Outcome(outcome: ExtractModel.Outcome, modifier: Modifier = Modifier) {
     when (outcome) {
         ExtractModel.Outcome.Waiting ->
-            Note(stringResource(R.string.choose_image_to_reveal), R.drawable.ic_visibility, modifier)
+            FormNote(stringResource(R.string.choose_image_to_reveal), R.drawable.ic_visibility, modifier)
         ExtractModel.Outcome.Extracting ->
             Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -113,21 +111,12 @@ private fun Outcome(outcome: ExtractModel.Outcome, modifier: Modifier = Modifier
             }
         is ExtractModel.Outcome.Message -> MessageView(outcome.message, modifier)
         is ExtractModel.Outcome.Failed ->
-            Note(
+            FormNote(
                 stringResource(outcome.error.explanation),
                 R.drawable.ic_warning,
                 modifier,
                 color = MaterialTheme.colorScheme.error,
             )
-    }
-}
-
-/** A line of text after its icon: the iPhone's `Label`. */
-@Composable
-private fun Note(text: String, icon: Int, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(painterResource(icon), contentDescription = null, tint = color)
-        Text(text, color = color, modifier = Modifier.weight(1f))
     }
 }
 
@@ -187,25 +176,6 @@ private fun clipboardHasImage(clipboard: ClipboardManager): Boolean {
         onDispose { clipboard.removePrimaryClipChangedListener(listener) }
     }
     return hasImage
-}
-
-/**
- * The file at [uri] as it is, never more than one byte past what Extrair reads: a larger file is too
- * large whatever the rest holds.
- */
-private fun ContentResolver.readImage(uri: Uri?): ByteArray {
-    val stream = uri?.let(::openInputStream) ?: throw FileNotFoundException(uri.toString())
-    return stream.use { input ->
-        val limit = Hide.EXTRACT_FILE_LIMIT + 1
-        val file = ByteArrayOutputStream()
-        val chunk = ByteArray(64 * 1024)
-        while (file.size() < limit) {
-            val read = input.read(chunk, 0, minOf(chunk.size, limit - file.size()))
-            if (read < 0) break
-            file.write(chunk, 0, read)
-        }
-        file.toByteArray()
-    }
 }
 
 /**

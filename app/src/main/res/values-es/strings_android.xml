@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The texts that HIDE para Android has and the iPhone's catalog does not, because there the system
-     draws and names the control (Extrair's PasteButton). Edited by hand, unlike strings.xml. -->
+<!-- The texts that HIDE para Android has and the iPhone's catalog does not: where the system draws
+     and names the control there (Extrair's PasteButton, the back button), where the iPhone names a
+     place of iOS (Fotografias, as the gallery), and where only Android can fail (HEIC). Edited by
+     hand, unlike strings.xml. -->
 <resources>
     <string name="paste">Pegar</string>
+    <string name="back">Atrás</string>
+    <string name="save_to_gallery">Guardar en la galería</string>
+    <string name="saved_to_gallery">Guardada en la galería</string>
+    <string name="gallery_denied">HIDE no tiene permiso para guardar en la galería. Puedes darlo en Ajustes.</string>
+    <string name="save_to_gallery_failed">No se ha podido guardar la imagen en la galería.</string>
+    <string name="error_heic_unsupported">Este Android no puede abrir imágenes HEIC. Elige una foto en JPEG o PNG.</string>
 </resources>

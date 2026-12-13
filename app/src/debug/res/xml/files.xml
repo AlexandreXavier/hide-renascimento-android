@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The debug build's FileProvider also serves the images the instrumented tests put on the
+     clipboard, as another app's content URI would. The release build serves only Ocultar's
+     image (src/main/res/xml/files.xml). -->
+<paths>
+    <cache-path name="ocultadas" path="ocultadas/" />
+    <cache-path name="tests" path="tests/" />
+</paths>

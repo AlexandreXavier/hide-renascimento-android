@@ -24,6 +24,12 @@ internal object Native {
     @JvmStatic external fun closeCover(cover: Long)
 
     /**
+     * Hides [text], in UTF-8, in the cover image at [cover] as an open message, and returns the PNG
+     * that carries it, which the engine reopened and checked.
+     */
+    @JvmStatic external fun hide(cover: Long, text: ByteArray, decoder: SystemImageDecoder): ByteArray
+
+    /**
      * Extracts the message hidden in [file] as the identity whose secret key is [secretKey], or as
      * none when it is null: the text, `open` or `addressed`, and the sender's code or null.
      */

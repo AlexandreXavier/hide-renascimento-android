@@ -33,9 +33,22 @@ class CoverImage internal constructor(address: Long, facts: IntArray) : AutoClos
     val isReduced
         get() = size != originalSize
 
+    /**
+     * Calls [use] with the engine's address of the image. Closing waits for it to return, so the
+     * image is never freed while the engine still writes in it.
+     */
+    internal fun <T> withAddress(use: (Long) -> T): T =
+        synchronized(this) {
+            val open = address.get()
+            check(open != 0L) { "The cover image is closed." }
+            use(open)
+        }
+
     /** Frees the engine's copy of the image. Closing it again does nothing. */
     override fun close() {
-        val open = address.getAndSet(0)
-        if (open != 0L) Native.closeCover(open)
+        synchronized(this) {
+            val open = address.getAndSet(0)
+            if (open != 0L) Native.closeCover(open)
+        }
     }
 }

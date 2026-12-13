@@ -3,10 +3,14 @@ package uk.hideapp.hide
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +41,9 @@ fun Form(padding: PaddingValues, modifier: Modifier = Modifier, content: @Compos
         modifier =
             modifier
                 .fillMaxWidth()
+                // Above the keyboard, so that the field being written scrolls into view.
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -44,9 +52,16 @@ fun Form(padding: PaddingValues, modifier: Modifier = Modifier, content: @Compos
     )
 }
 
-/** A `Section` of the [Form]: an optional header over its rows, grouped on one surface. */
+/**
+ * A `Section` of the [Form]: an optional header over its rows, grouped on one surface, and an
+ * optional [footer] under them.
+ */
 @Composable
-fun FormSection(header: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun FormSection(
+    header: String? = null,
+    footer: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (header != null) {
             Text(
@@ -63,6 +78,31 @@ fun FormSection(header: String? = null, content: @Composable ColumnScope.() -> U
         ) {
             Column(content = content)
         }
+        if (footer != null) {
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                ProvideTextStyle(MaterialTheme.typography.bodySmall) { footer() }
+            }
+        }
+    }
+}
+
+/** The text under a [FormSection], in the error colour when it says what went wrong. */
+@Composable
+fun FormFooter(text: String, error: Boolean = false) {
+    Text(text, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** A line of text after its icon, in a row of a [FormSection]: the iPhone's `Label`. */
+@Composable
+fun FormNote(
+    text: String,
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(painterResource(icon), contentDescription = null, tint = color)
+        Text(text, color = color, modifier = Modifier.weight(1f))
     }
 }
 

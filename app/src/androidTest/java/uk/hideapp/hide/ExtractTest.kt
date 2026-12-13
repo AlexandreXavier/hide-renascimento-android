@@ -132,7 +132,7 @@ class ExtractTest {
             parentFile!!.mkdirs()
             writeBytes(file)
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.tests", shared)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", shared)
         return ClipData.newUri(context.contentResolver, name, uri)
     }
 

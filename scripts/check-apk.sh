@@ -1,6 +1,7 @@
 #!/bin/sh
 # Checks what an APK promises (ADR-0006 and issue #2): no permission of the
-# system, so no INTERNET (androidx.core's own signature permission, named
+# system but storage on Android 8 and 9, where saving to the gallery needs it
+# (issue #4), so no INTERNET (androidx.core's own signature permission, named
 # after the app, is allowed); minSdk 26 and targetSdk 36; native code only
 # for arm64-v8a and x86_64.
 #
@@ -13,7 +14,8 @@ aapt2=$(ls -d "$SDK"/build-tools/*/aapt2 | sort -V | tail -1)
 failed=0
 
 permissions=$("$aapt2" dump permissions "$apk" | grep 'uses-permission' |
-  grep -v "name='uk.hideapp.hide.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" || true)
+  grep -v "name='uk.hideapp.hide.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" |
+  grep -v "^uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'\$" || true)
 if [ -n "$permissions" ]; then
   echo "The APK asks for permissions:" >&2
   echo "$permissions" >&2
@@ -30,5 +32,5 @@ if [ "$abis" != "arm64-v8a x86_64 " ]; then
   failed=1
 fi
 
-[ "$failed" = 0 ] && echo "$apk: no system permissions, minSdk 26, targetSdk 36, ABIs $abis"
+[ "$failed" = 0 ] && echo "$apk: no system permissions but storage up to Android 9, minSdk 26, targetSdk 36, ABIs $abis"
 exit "$failed"
