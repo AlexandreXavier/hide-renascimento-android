@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Converts the string catalog of HIDE para iPhone e iPad into the string resources of HIDE para Android.
+
+The iPhone's catalog (HIDEShared/Localizable.xcstrings) is keyed by the Portuguese text itself; Android
+needs identifiers, which ids.tsv gives for every key. The text stays the same:
+
+    values/strings.xml      English, the base and the language of every other device language
+    values-pt/strings.xml   Portuguese of Portugal, for all Portuguese
+    values-es/strings.xml   Spanish
+
+The iPhone's %@ (the app formats numbers itself, as the language writes them) becomes %1$s, %2$s, …
+in every language, numbered in the order of the Portuguese key, as the iPhone's English and Spanish
+already number them.
+
+    python3 scripts/strings/convert.py ../hide-renascimento-ios/HIDEShared/Localizable.xcstrings
+
+It fails, writing nothing, when a key has no identifier, an identifier names no key, or a language
+lacks a text or does not use the same arguments as the others.
+"""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+LANGUAGES = {"en": "values", "pt-PT": "values-pt", "es": "values-es"}
+PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?(@|lld|ld|d)|%%|%")
+
+
+def identifiers():
+    ids = {}
+    for number, line in enumerate((HERE / "ids.tsv").read_text(encoding="utf-8").splitlines(), 1):
+        if not line or line.startswith("#"):
+            continue
+        identifier, _, key = line.partition("\t")
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", identifier) or not key:
+            sys.exit(f"ids.tsv:{number}: expected «identifier<TAB>key»")
+        if key in ids:
+            sys.exit(f"ids.tsv:{number}: the key {key!r} already has an identifier")
+        if identifier in ids.values():
+            sys.exit(f"ids.tsv:{number}: the identifier {identifier} is already used")
+        ids[key] = identifier
+    return ids
+
+
+def android_format(text, where):
+    """The text with Android's numbered %n$s and %n$d, and the numbers it uses."""
+    used, counter = [], 0
+
+    def replace(match):
+        nonlocal counter
+        if match.group(0) == "%%":
+            return "%%"
+        if match.group(2) is None:
+            sys.exit(f"{where}: a lone % in {text!r}")
+        counter += 1
+        number = int(match.group(1)) if match.group(1) else counter
+        used.append(number)
+        kind = "s" if match.group(2) == "@" else "d"
+        return f"%{number}${kind}"
+
+    return PLACEHOLDER.sub(replace, text), sorted(used)
+
+
+def escaped(text):
+    """The text as the content of an Android <string>."""
+    text = text.replace("\\", "\\\\").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    text = text.replace("'", "\\'").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t")
+    if text.startswith(("@", "?")):
+        text = "\\" + text
+    return text
+
+
+def source_commit(catalog):
+    try:
+        return subprocess.run(
+            ["git", "-C", str(catalog.parent), "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("catalog", type=Path, help="HIDEShared/Localizable.xcstrings of HIDE para iPhone e iPad")
+    parser.add_argument("--res", type=Path, default=ROOT / "app/src/main/res", help="the app's res folder")
+    arguments = parser.parse_args()
+
+    strings = json.loads(arguments.catalog.read_text(encoding="utf-8"))["strings"]
+    ids = identifiers()
+    missing = [key for key in strings if key not in ids]
+    stale = [key for key in ids if key not in strings]
+    if missing or stale:
+        sys.exit("\n".join([f"no identifier for {key!r}" for key in missing] +
+                           [f"ids.tsv names a key the catalog does not have: {key!r}" for key in stale]))
+
+    texts = {language: {} for language in LANGUAGES}
+    for key, entry in strings.items():
+        identifier = ids[key]
+        arguments_used = None
+        for language in LANGUAGES:
+            unit = entry.get("localizations", {}).get(language, {}).get("stringUnit", {})
+            value = unit.get("value", key if language == "pt-PT" else None)
+            if value is None:
+                sys.exit(f"{identifier}: no {language} text")
+            text, used = android_format(value, f"{identifier} ({language})")
+            if arguments_used is None:
+                arguments_used = used
+            elif used != arguments_used:
+                sys.exit(f"{identifier}: {language} uses the arguments {used}, not {arguments_used}")
+            texts[language][identifier] = text
+
+    commit = source_commit(arguments.catalog)
+    for language, folder in LANGUAGES.items():
+        lines = [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            "<!-- Generated by scripts/strings/convert.py from HIDEShared/Localizable.xcstrings of HIDE para",
+            f"     iPhone e iPad ({commit}): do not edit by hand. The whole catalog is converted at once, so",
+            "     a text the app does not show yet is not an unused resource. Its spelling is checked",
+            "     there: lint's Typos takes the Portuguese «perde-se se» for a repeated word. -->",
+            '<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,Typos">',
+        ]
+        lines += [f'    <string name="{identifier}">{escaped(text)}</string>'
+                  for identifier, text in sorted(texts[language].items())]
+        lines.append("</resources>\n")
+        folder_path = arguments.res / folder
+        folder_path.mkdir(parents=True, exist_ok=True)
+        (folder_path / "strings.xml").write_text("\n".join(lines), encoding="utf-8")
+    print(f"{len(strings)} texts in {', '.join(LANGUAGES)}, from {commit}")
+
+
+if __name__ == "__main__":
+    main()

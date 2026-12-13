@@ -1,0 +1,112 @@
+# The identifier of each key of HIDEShared/Localizable.xcstrings in HIDE para iPhone e iPad, whose
+# keys are the Portuguese text. One per line: identifier, a tab, the key exactly as in the catalog.
+# The texts of ErrorText.swift are error_ and the HIDE web's code of the failure.
+bytes_of_capacity	%@ de %@ bytes
+bytes_too_many	%@ de %@ bytes: a mensagem tem %@ a mais para esta imagem.
+pixel_size	%@ × %@ px
+hidden_size_send_as_photo	%@ × %@ px. Envie-a como fotografia: a mensagem resiste ao envio, mas perde-se se a imagem for recortada, editada ou redimensionada.
+opening_image	A abrir a imagem…
+camera_unavailable	A câmara não está disponível. Pode colar a ligação que a pessoa lhe enviou.
+revealing	A extrair…
+camera_denied	A HIDE não tem acesso à câmara. Pode dar-lho em Definições, ou colar a ligação que a pessoa lhe enviou.
+photos_denied	A HIDE não tem autorização para guardar em Fotografias. Pode dá-la nas Definições.
+identity_belongs_to_device	A identidade pertence a este dispositivo: não passa para outro, nem para a HIDE web, e não tem cópia de segurança. Se trocar de dispositivo, cria uma identidade nova e partilha o novo código.
+error_image_too_large	A imagem é demasiado grande. O limite é de 20 MB e de 16 milhões de píxeis.
+error_corrupt_payload	A mensagem desta imagem está danificada. A imagem foi alterada depois de a mensagem ser ocultada.
+error_capacity_exceeded	A mensagem não cabe nesta imagem.
+my_identity	A minha identidade
+verification_needs_identity	A verificação compara a sua identidade com a deste contacto, por isso precisa de uma identidade neste dispositivo.
+add_contact	Adicionar contacto
+add_contact_ellipsis	Adicionar contacto…
+delete	Apagar
+delete_contact	Apagar contacto
+delete_contact_question	Apagar este contacto?
+scan_qr_hint	Aponte a câmara para o QR em «O meu código» da outra pessoa.
+open_messages_need_no_identity	As mensagens abertas não precisam de identidade.
+cancel	Cancelar
+add_contact_hint_with_qr	Cole a ligação ou o código que a pessoa partilhou consigo, ou leia o QR que ela lhe mostra.
+add_contact_hint	Cole a ligação ou o código que a pessoa partilhou consigo.
+replace_code_hint	Cole a nova ligação ou o novo código desta pessoa.
+verification_compare	Compare este número com o que %@ vê, em pessoa ou por chamada. Só é igual nos dois dispositivos quando os códigos que trocaram são os verdadeiros. É opcional.
+contacts	Contactos
+link_copied	Copiada
+copied	Copiado
+copy	Copiar
+copy_link	Copiar ligação
+create_identity_question	Criar a sua identidade?
+create_identity	Criar identidade
+create_identity_and_hide	Criar identidade e ocultar
+code	Código
+from_sender	De %@
+delete_contact_consequence	Deixa de poder destinar-lhe mensagens até voltar a guardar o código.
+error_name_required	Dê um nome a este contacto para o reconhecer mais tarde.
+choose_cover_prompt	Escolha a imagem que vai levar a mensagem.
+choose_contact_prompt	Escolha um contacto, ou o seu código, para ver os detalhes.
+choose_cover_for_space	Escolha uma imagem de cobertura para ver o espaço disponível.
+choose_image_to_reveal	Escolha uma imagem para ver a mensagem que ela traz.
+error_unsupported_image	Escolha uma imagem PNG ou JPEG.
+choose_image	Escolher imagem
+error_empty_message	Escreva a mensagem a ocultar.
+write_message_capacity	Escreva a mensagem a ocultar. Cabem %@ bytes nesta imagem.
+error_password_required	Esta imagem está protegida por palavra-passe e só se abre na interface histórica da HIDE web.
+cover_too_small	Esta imagem é demasiado pequena para levar uma mensagem.
+error_unsupported_version	Esta mensagem destinada foi criada por uma versão mais recente da HIDE. Atualize a app para a extrair.
+error_not_for_you	Esta mensagem não é para si: só a identidade a quem foi destinada a consegue extrair. Se criou uma identidade nova neste dispositivo, as mensagens destinadas à anterior já não podem ser extraídas.
+error_unverified_payload	Esta mensagem usa um formato antigo, que só se abre na interface histórica da HIDE web.
+error_unknown_contact	Este contacto já não existe.
+error_duplicate_contact	Este código já está guardado como contacto.
+duplicate_contact_named	Este código já está guardado como «%@».
+error_invalid_code	Este código não é válido. Peça à pessoa que o partilhe de novo.
+error_same_code	Este já é o código deste contacto.
+error_qr_without_code	Este QR não tem um código HIDE. Aponte para o QR em «O meu código», na app ou na HIDE web.
+error_own_code	Este é o seu próprio código.
+reveal	Extrair
+close	Fechar
+files	Ficheiros
+photos	Fotografias
+saved_to_photos	Guardada em Fotografias
+save	Guardar
+save_as_contact	Guardar como contacto
+save_to_photos	Guardar em Fotografias
+contacts_empty	Guarde o código de uma pessoa para lhe poder destinar mensagens.
+app_name	HIDE
+image_file_name	imagem
+hidden_image_description	Imagem com a mensagem oculta
+cover_image	Imagem de cobertura
+scan_qr	Ler QR
+link_or_code	Ligação ou código
+message	Mensagem
+hidden_message	Mensagem oculta
+rename	Mudar o nome
+name	Nome
+new_message	Nova mensagem
+error_no_payload	Não foi encontrada nenhuma mensagem nesta imagem.
+error_invalid_image	Não foi possível abrir esta imagem. O ficheiro pode estar danificado.
+error_verification_failed	Não foi possível conferir a imagem gerada, por isso não foi disponibilizada. Experimente outra imagem.
+save_to_photos_failed	Não foi possível guardar a imagem em Fotografias.
+error_identity_unavailable	Não foi possível ler nem guardar a identidade deste dispositivo. Desbloqueie o dispositivo e tente novamente.
+error_storage_unavailable	Não foi possível ler nem guardar os contactos neste dispositivo.
+my_code	O meu código
+my_code_qr	O meu código em QR
+error_binary_payload	O que está oculto nesta imagem não é uma mensagem de texto.
+ok	OK
+hide	Ocultar
+hide_message	Ocultar mensagem
+to	Para
+save_sender_in_app	Para guardar este remetente como contacto, extraia a imagem na app HIDE.
+create_identity_hint	Para receber mensagens que só o seu dispositivo consegue extrair, crie uma identidade e partilhe o seu código.
+share	Partilhar
+share_link	Partilhar ligação
+share_text	Partilhar texto
+anyone	Qualquer pessoa
+anyone_can_reveal	Qualquer pessoa com a imagem consegue extrair uma mensagem aberta.
+my_code_link_hint	Quem abrir esta ligação pode guardar o seu código como contacto e destinar-lhe mensagens. O código não permite extrair mensagens.
+reduced_from	Reduzida de %@ × %@ px
+unknown_sender	Remetente desconhecido
+replace_code_explanation	Substitua o código quando esta pessoa criar uma identidade nova. O nome mantém-se e a verificação tem de ser repetida.
+replace	Substituir
+replace_code	Substituir código
+addressed_only_recipient	Só %@ consegue extrair esta mensagem. Depois de ocultada, também não a vai conseguir reler.
+addressed_creates_identity	Uma mensagem destinada mostra ao destinatário quem a enviou, por isso é criada a identidade deste dispositivo. Ela pertence a este dispositivo: não passa para outro, nem para a HIDE web, e não tem cópia de segurança.
+verified	Verificado
+verification	Verificação

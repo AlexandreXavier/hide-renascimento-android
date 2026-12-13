@@ -1,0 +1,6 @@
+# The Rust of the HIDE para Mac's workspace (ADR-0001), with the two Android ABIs the app ships.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+targets = ["aarch64-linux-android", "x86_64-linux-android"]
+profile = "minimal"

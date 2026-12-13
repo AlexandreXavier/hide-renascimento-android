@@ -1,3 +1,15 @@
 graft/
 .DS_Store
 .scratch/
+# Gradle and Android Studio
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+# Rust
+hide-android/target/
+# The theme generator's dependency
+scripts/theme/node_modules/

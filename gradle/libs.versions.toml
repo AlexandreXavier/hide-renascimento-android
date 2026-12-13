@@ -1,0 +1,41 @@
+# Exact versions. Licences: MIT, Apache, BSD or CC0, and nothing of Google's that is not open source
+# (ADR-0006). The AndroidX versions are the last that build with compileSdk 36 (issue #1): the next
+# ones ask for 37 in their AAR metadata. AGP 9.1 is the one that Gradle 9.3.1 runs.
+[versions]
+agp = "9.1.1"
+# The Kotlin that AGP 9.1.1 builds with (built-in Kotlin); the Compose compiler is the same version.
+kotlin = "2.2.10"
+# The NDK that links the engine (cargo-ndk) and that AGP strips it with.
+ndk = "29.0.14206865"
+compose-bom = "2026.06.01"
+activity-compose = "1.13.0"
+navigation-compose = "2.9.8"
+exifinterface = "1.4.2"
+annotation = "1.9.1"
+androidx-test-runner = "1.7.0"
+androidx-test-core = "1.7.0"
+androidx-test-junit = "1.3.0"
+junit = "4.13.2"
+
+[libraries]
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation-compose" }
+exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
+annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
+androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-junit" }
+# Only in the tests, never in the app: JUnit 4 is under the EPL, and AndroidX Test runs on it.
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

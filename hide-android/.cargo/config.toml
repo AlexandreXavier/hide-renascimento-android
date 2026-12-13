@@ -1,0 +1,7 @@
+# Pages of 16 KB, which Google Play asks of native code from Android 15 on: whatever the NDK's
+# default, the two libraries are linked for them.
+[target.aarch64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+
+[target.x86_64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
