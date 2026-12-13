@@ -1,0 +1,24 @@
+# Diferenças em relação à HIDE para iPhone e iPad
+
+A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad v1.0.1 (`docs/reference/ios-v1.0.1.md`), não os seus defeitos. Cada diferença deliberada fica nesta tabela; as que pesam têm um ADR. Um defeito do iPhone encontrado pelo caminho entra na lista do fim, para se decidir o que fazer lá.
+
+| Onde | HIDE para iPhone e iPad | HIDE para Android | Porquê |
+| --- | --- | --- | --- |
+| Aspeto | Formulários agrupados, SF, SF Symbols, cores do sistema | Componentes Material 3, fonte do sistema, Material Symbols, o mesmo verde de destaque, sem cores dinâmicas | ADR-0002 |
+| Separadores | `TabView` em baixo no iPhone, em cima no iPad | Barra de navegação em baixo; navigation rail a partir de 600 dp | ADR-0002 |
+| Voltar | Botão com chevron e gesto a partir da borda | Gesto e botão de voltar do sistema, com pré-visualização (predictive back) | ADR-0002 |
+| Identidade | Sobrevive a apagar a app | Desinstalar apaga a identidade | ADR-0003 |
+| Contactos | `contactos.json` no contentor da app | Só passam na transferência direta entre telemóveis; nunca na cópia para a cloud | ADR-0003 |
+| Ligação de contacto | Abre a app em qualquer versão suportada | Abre a app só a partir do Android 15; antes abre a HIDE web | ADR-0004 |
+| Capas HEIC | Abrem sempre (ImageIO) | Abrem onde o sistema as descodifica; noutros casos são recusadas com uma mensagem | ADR-0005 |
+| Ler QR | Só em aparelhos com chip A12 ou mais recente, nunca no simulador | Em qualquer aparelho com câmara (CameraX e o leitor do `hide-core`) | ADR-0006 |
+| «Nova mensagem» | Aparece quando uma partilha é concluída ou a imagem fica em Fotografias | Aparece quando se escolhe um destino na folha de partilha ou a imagem fica na galeria | A folha de partilha do Android diz o destino escolhido, não se a partilha terminou |
+| Colar imagem (Extrair) | `PasteButton` do sistema, sem aviso | Botão ativo só quando a área de transferência tem uma imagem; o sistema avisa que a HIDE colou | Comportamento do sistema |
+| Copiar mensagem extraída | Texto normal | Marcado como sensível, para o Android 13+ não o mostrar na pré-visualização da área de transferência | Comportamento do sistema |
+| Guardar a imagem | Pede autorização «só adicionar» a Fotografias | Grava na galeria sem permissão a partir do Android 10; no Android 8 e 9 pede a permissão de armazenamento | Comportamento do sistema |
+| Abrir com «HIDE» na partilha | Extensão de partilha numa folha por cima da app de origem | Atividade em diálogo por cima da app de origem, com os mesmos estados e botões | Comportamento do sistema |
+| Português | pt-PT | `values-pt`: um aparelho em português do Brasil também vê pt-PT | Escolha da HIDE para Android; falta confirmar o que o iPhone mostra em pt-BR |
+
+## Defeitos encontrados no iPhone
+
+Nenhum até agora.
