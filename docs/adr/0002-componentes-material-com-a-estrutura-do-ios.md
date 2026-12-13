@@ -9,5 +9,5 @@ A HIDE para Android repete a HIDE para iPhone e iPad em tudo o que é da HIDE: o
 
 ## Consequências
 
-- Cada ecrã é aceite comparando a captura Android com a captura iOS do mesmo estado (`docs/reference/ios/`), em estrutura, textos e cor; não em pixels.
+- Cada ecrã é aceite comparando-o com a captura do iPhone do mesmo estado (`docs/reference/ios/`), em estrutura, textos e cor, e não em pixels; os estados sem captura comparam-se com o relatório de referência e o código SwiftUI.
 - Cada componente iOS tem um equivalente Material fixado na spec; uma diferença que se note fica em `docs/parity.md`.
