@@ -27,6 +27,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import uk.hideapp.hide.contacts.ContactDetailScreen
+import uk.hideapp.hide.contacts.ContactsModel
 import uk.hideapp.hide.contacts.ContactsScreen
 import uk.hideapp.hide.contacts.IdentityModel
 import uk.hideapp.hide.contacts.MyCodeScreen
@@ -41,6 +43,7 @@ private const val HIDE_COMPOSE = "hide/compose"
 private const val HIDE_RESULT = "hide/result"
 private const val CONTACTS_LIST = "contacts/list"
 private const val MY_CODE = "contacts/my-code"
+private const val CONTACT = "contacts/contact"
 
 /** The model of Ocultar, which lives as long as its tab's graph; [entry] is one of its screens. */
 @Composable
@@ -70,6 +73,8 @@ fun Root() {
     val navController = rememberNavController()
     // The identity of this device, one for every tab, as RootView gives it to them on the iPhone.
     val identity: IdentityModel = viewModel()
+    // And its contacts, likewise.
+    val contacts: ContactsModel = viewModel()
     val entry by navController.currentBackStackEntryAsState()
     Scaffold(
         // The bar takes the bottom inset; each tab takes the top one with its own app bar.
@@ -113,10 +118,25 @@ fun Root() {
                 }
             }
             composable(Tab.Extract.route) { ExtractScreen() }
-            // Contactos and «O meu código», two screens of one tab.
+            // Contactos, «O meu código» and each contact, the screens of one tab.
             navigation(route = Tab.Contacts.route, startDestination = CONTACTS_LIST) {
-                composable(CONTACTS_LIST) { ContactsScreen(onMyCode = { navController.navigate(MY_CODE) }) }
+                composable(CONTACTS_LIST) {
+                    ContactsScreen(
+                        contacts,
+                        onMyCode = { navController.navigate(MY_CODE) },
+                        onContact = { code -> navController.navigate("$CONTACT/$code") },
+                    )
+                }
                 composable(MY_CODE) { MyCodeScreen(identity, onBack = { navController.popBackStack() }) }
+                composable("$CONTACT/{code}") { entry ->
+                    ContactDetailScreen(
+                        code = entry.arguments?.getString("code").orEmpty(),
+                        contacts = contacts,
+                        identity = identity,
+                        // Only while it is the screen on top, so that leaving it twice leaves it once.
+                        onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                    )
+                }
             }
         }
     }

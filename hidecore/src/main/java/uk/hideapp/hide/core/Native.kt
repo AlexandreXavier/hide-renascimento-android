@@ -46,6 +46,35 @@ internal object Native {
 
     /** The QR code of [text] as a PNG, [scale] pixels per module, or null when it does not fit. */
     @JvmStatic external fun qrPng(text: String, scale: Int): ByteArray?
+
+    /**
+     * Every contact in [document], or none when it is null, in the order of the list: three strings
+     * each, its code, its name, and `true` or `false` for whether it is verified.
+     */
+    @JvmStatic external fun contacts(document: ByteArray?): Array<String>
+
+    /** The three strings of the contact in [document] saved for the code in [text], or null. */
+    @JvmStatic external fun contactWithCode(document: ByteArray?, text: String): Array<String>?
+
+    /** Whether [text] holds a code: alone, in a contact link, or in any text. */
+    @JvmStatic external fun containsCode(text: String): Boolean
+
+    /**
+     * Makes [change] to the contacts in [document] for the identity whose secret key is
+     * [secretKey], and returns the document as it left it: `check`, `add`, `rename`, `replace`,
+     * `verify`, `unverify` or `remove`, as hide-android/src/lib.rs describes them.
+     */
+    @JvmStatic
+    external fun changeContacts(
+        document: ByteArray?,
+        secretKey: ByteArray?,
+        change: String,
+        code: String,
+        text: String?,
+    ): ByteArray
+
+    /** The verification number of this identity and the contact with [code] in [document]. */
+    @JvmStatic external fun verificationNumber(document: ByteArray?, secretKey: ByteArray, code: String): String
 }
 
 /** A failure of the engine, with the HIDE web's code for it, which [HideError.of] turns into one. */
