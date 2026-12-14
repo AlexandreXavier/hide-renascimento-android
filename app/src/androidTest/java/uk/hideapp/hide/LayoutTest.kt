@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.toSize
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.intent.Intents
@@ -40,6 +41,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,9 +113,10 @@ class LayoutTest {
                 showTab(R.string.hide)
                 waitFor(editor)
                 assertPlaced(button(R.string.photos), before = editor, twoColumns)
-                // The rail at the side, before the screen; the bar under it.
+                // The rail at the side, before the screen; the bar under it. The form's first row, as the
+                // rest of the form may scroll under the bar on a small screen.
                 val tab = hasText(text(R.string.hide)) and isSelectable()
-                if (twoColumns) assertPlaced(tab, before = button(R.string.photos), twoColumns) else assertPlaced(editor, before = tab, false)
+                if (twoColumns) assertPlaced(tab, before = button(R.string.photos), true) else assertPlaced(button(R.string.photos), before = tab, false)
 
                 showTab(R.string.reveal)
                 val prompt = hasText(text(R.string.choose_image_to_reveal))
@@ -222,10 +225,13 @@ class LayoutTest {
         compose.waitForIdle()
     }
 
-    /** Gives the screen [pixels], as a foldable's screen changes when it folds, and waits for the window to follow. */
-    private fun resize(pixels: String) {
+    /**
+     * Gives the screen the size [dp] has at this device's density, as a foldable's screen changes when it
+     * folds, and waits for the window to follow. In dp, not pixels: the emulators differ in density.
+     */
+    private fun resize(dp: Pair<Int, Int>) {
         val before = windowSize()
-        shell("wm size $pixels")
+        shell("wm size ${(dp.first * density).roundToInt()}x${(dp.second * density).roundToInt()}")
         try {
             compose.waitUntil(10_000) { windowSize().let { it != before && it.first > 0 } }
         } catch (_: ComposeTimeoutException) {
@@ -274,7 +280,9 @@ class LayoutTest {
         }
     }
 
-    private fun bounds(matcher: SemanticsMatcher): Rect = compose.onNode(matcher).fetchSemanticsNode().boundsInWindow
+    /** Where it is laid out, not what the window shows of it: on a small screen it may be below the fold. */
+    private fun bounds(matcher: SemanticsMatcher): Rect =
+        compose.onNode(matcher).fetchSemanticsNode().let { Rect(it.positionInWindow, it.size.toSize()) }
 
     /** Presses a row of a form by its action, as ContactsTest does: on a small screen a row may sit under a bar. */
     private fun SemanticsNodeInteraction.pressInForm(): SemanticsNodeInteraction =
@@ -317,8 +325,8 @@ class LayoutTest {
         const val NAME = "Pessoa de ensaio ao rodar"
         const val TEXT = "Não se perde ao rodar"
 
-        /** The screen of a Pixel Fold, open and closed, in pixels. */
-        const val UNFOLDED = "2208x1840"
-        const val FOLDED = "1080x2092"
+        /** The screen of a Pixel Fold, open and closed, in dp: 2208×1840 and 1080×2092 pixels at 420 dpi. */
+        val UNFOLDED = 841 to 701
+        val FOLDED = 411 to 797
     }
 }
