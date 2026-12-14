@@ -41,6 +41,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -159,7 +160,7 @@ class LayoutTest {
             writeToTheTestContact()
             for ((screen, open) in listOf(UNFOLDED to true, FOLDED to false, UNFOLDED to true)) {
                 resize(screen)
-                assertEquals("the window of the ${if (open) "open" else "closed"} fold", open, windowWidth() >= 600)
+                assertEquals("the window of the ${if (open) "open" else "closed"} fold, ${windowSize()} dp", open, windowWidth() >= 600)
                 assertOcultarKept(if (open) "unfolding" else "folding")
             }
         }
@@ -230,12 +231,13 @@ class LayoutTest {
      * folds, and waits for the window to follow. In dp, not pixels: the emulators differ in density.
      */
     private fun resize(dp: Pair<Int, Int>) {
-        val before = windowSize()
         shell("wm size ${(dp.first * density).roundToInt()}x${(dp.second * density).roundToInt()}")
+        // Until the window has the new width, not only another one: on a slow emulator it passes through
+        // other sizes on the way. Its window covers the screen, edge to edge.
         try {
-            compose.waitUntil(10_000) { windowSize().let { it != before && it.first > 0 } }
+            compose.waitUntil(30_000) { abs(windowWidth() - dp.first) < 2 }
         } catch (_: ComposeTimeoutException) {
-            // It had that size already.
+            throw AssertionError("the window is ${windowSize()} dp, not ${dp.first} dp wide, after wm size ${dp.first}x${dp.second} dp")
         }
         compose.waitForIdle()
     }
