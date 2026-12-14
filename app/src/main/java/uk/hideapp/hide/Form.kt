@@ -22,6 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -109,11 +111,18 @@ fun FormNote(
 
 /**
  * A row of a [FormSection] that acts: a title after its icon, if it has one, dimmed while it is not
- * [enabled].
+ * [enabled], in the error colour when it is [destructive].
  */
 @Composable
-fun FormButton(title: String, @DrawableRes icon: Int?, enabled: Boolean = true, onClick: () -> Unit) {
-    val color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.38f)
+fun FormButton(
+    title: String,
+    @DrawableRes icon: Int?,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val color = tint.copy(alpha = if (enabled) 1f else 0.38f)
     ListItem(
         headlineContent = { Text(title, color = color) },
         leadingContent = icon?.let { { Icon(painterResource(it), contentDescription = null, tint = color) } },
@@ -132,6 +141,16 @@ fun FormLink(title: String, @DrawableRes icon: Int, onClick: () -> Unit) {
         modifier = Modifier.clickable(onClick = onClick),
     )
 }
+
+/** The colours of a text field that is a row of a [FormSection]: no box and no line of its own. */
+@Composable
+fun formTextFieldColors(): TextFieldColors =
+    TextFieldDefaults.colors(
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+    )
 
 /**
  * The line between two rows of a [FormSection], from where their text starts: after the icon of a

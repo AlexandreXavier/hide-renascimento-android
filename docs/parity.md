@@ -11,8 +11,14 @@ A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad
 | Identidade | Sobrevive a apagar a app | Desinstalar apaga a identidade | ADR-0003 |
 | «A minha identidade» (O meu código) | Explica que a identidade pertence ao dispositivo e não tem cópia | O mesmo texto, seguido de «Desinstalar a HIDE apaga a identidade: as mensagens destinadas a ela deixam de poder ser extraídas.» | ADR-0003 |
 | QR (O meu código) | CoreImage, correção M, sem margem própria, num fundo branco de 12 pt de margem | Desenhado pelo motor (`hide-core`), correção M, com a margem de 4 módulos que os leitores pedem, no mesmo fundo branco; até 260 dp de largura | Spec (#1), «QR»: o motor desenha o QR em todas as HIDE |
-| Lista de Contactos | «O meu código» com chevron, depois os contactos | «O meu código» sem chevron, como as listas Material; os contactos chegam com o #6 | ADR-0002 e ordem dos tickets |
-| Contactos | `contactos.json` no contentor da app | Só passam na transferência direta entre telemóveis; nunca na cópia para a cloud | ADR-0003 |
+| Lista de Contactos | «O meu código» e os contactos com chevron | Sem chevron, como as listas Material; o selo de verificado é o `verified` do Material Symbols | ADR-0002 |
+| Contactos | `contactos.json` no contentor da app | `contactos.json` nos ficheiros da app, no mesmo formato. Passam na transferência direta entre telemóveis a partir do Android 12, e nunca na cópia para a cloud. Até ao Android 11 não passam em nenhuma das duas: aí só `allowBackup=false` garante que nada vai para a cloud, e corta também a transferência | ADR-0003 |
+| «Adicionar contacto» | Folha com barra de navegação: «Cancelar» e «Guardar» em cima | Folha inferior do Material, com «Cancelar», o título e «Guardar» na mesma linha em cima | ADR-0002 |
+| Colar código (Adicionar contacto) | `PasteButton` do sistema, sem aviso | Uma linha «Colar» com o texto do sistema; ao colar, o sistema avisa que a HIDE colou. Um código colado pelo teclado no campo também é conferido logo | Comportamento do sistema |
+| «Ler QR» (Adicionar contacto) | Botão e texto do rodapé sobre o QR, onde a câmara o permite | Por agora sem o botão, e com o rodapé sem o QR | Ordem dos tickets (#7) |
+| «Mudar o nome» e «Substituir código» | Alerta com um campo de texto | Diálogo do Material com um campo de texto e os mesmos botões | ADR-0002 |
+| «Apagar contacto» | Folha de confirmação com «Apagar» em vermelho | Diálogo do Material, com a mesma pergunta e a mesma explicação, «Apagar» na cor de erro e «Cancelar» | ADR-0002 |
+| Número da verificação | `.title3` com algarismos de largura fixa | `titleLarge` em letra monoespaçada | Material 3 |
 | Ligação de contacto | Abre a app em qualquer versão suportada | Abre a app só a partir do Android 15; antes abre a HIDE web | ADR-0004 |
 | Capas HEIC | Abrem sempre (ImageIO) | Abrem onde o sistema as descodifica; noutros casos são recusadas com uma mensagem | ADR-0005 |
 | Ler QR | Só em aparelhos com chip A12 ou mais recente, nunca no simulador | Em qualquer aparelho com câmara (CameraX e o leitor do `hide-core`) | ADR-0006 |

@@ -12,13 +12,13 @@
 use std::sync::{Arc, Mutex};
 
 use hide_core::{
-    CoverImage, Hide, HideError, Identity, IdentityStorage, ImageDecoder, Kind,
-    MemoryIdentityStorage, PixelImage, Size, StorageError, qr_png,
+    Contact, Contacts, ContactsStorage, CoverImage, Hide, HideError, Identity, IdentityStorage,
+    ImageDecoder, Kind, MemoryIdentityStorage, PixelImage, Size, StorageError, qr_png,
 };
 use jni::errors::{Error, Result, ThrowRuntimeExAndDefault};
 use jni::objects::{JByteArray, JClass, JIntArray, JObject, JObjectArray, JString};
 use jni::refs::Global;
-use jni::sys::{jint, jlong};
+use jni::sys::{jboolean, jint, jlong};
 use jni::{Env, EnvUnowned, JValue, JavaVM, jni_sig, jni_str};
 
 /// Opens `file` as a cover image (`Native.openCover`). The address returned is the facade's to
@@ -247,6 +247,217 @@ pub extern "system" fn Java_uk_hideapp_hide_core_Native_qrPng<'caller>(
             }
         })
         .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// Every contact in `document` (`Native.contacts`), in the order of the list: by name, with accents
+/// and capitals not counting. Each contact is three strings, its code, its name, and `true` or
+/// `false` for whether it is verified.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_contacts<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    document: JByteArray<'caller>,
+) -> JObjectArray<'caller, JString<'caller>> {
+    unowned
+        .with_env(|env| -> Result<JObjectArray<'caller, JString<'caller>>> {
+            let (contacts, _) = lent(env, &document, &JByteArray::null())?;
+            match contacts.all() {
+                Ok(all) => strings(env, &all.iter().flat_map(fields).collect::<Vec<_>>()),
+                Err(error) => Err(throw(env, error)),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The contact in `document` saved for the code in `text`, a code, a link or any text with a code
+/// in it (`Native.contactWithCode`): its three strings as [`Java_uk_hideapp_hide_core_Native_contacts`]
+/// gives them, or null when that code is not saved.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_contactWithCode<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    document: JByteArray<'caller>,
+    text: JString<'caller>,
+) -> JObjectArray<'caller, JString<'caller>> {
+    unowned
+        .with_env(|env| -> Result<JObjectArray<'caller, JString<'caller>>> {
+            let (contacts, _) = lent(env, &document, &JByteArray::null())?;
+            let text = text.try_to_string(env)?;
+            match contacts.contact_with_code(&text) {
+                Ok(Some(contact)) => strings(env, &fields(&contact)),
+                Ok(None) => Ok(JObjectArray::<JString>::null()),
+                Err(error) => Err(throw(env, error)),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// Whether `text` holds a code (`Native.containsCode`): a code alone, a contact link, or any text
+/// with one in it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_containsCode<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    text: JString<'caller>,
+) -> jboolean {
+    unowned
+        .with_env(|env| -> Result<jboolean> {
+            Ok(Contacts::contains_code(&text.try_to_string(env)?))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// Changes the contacts in `document` for the identity whose secret key is `secret_key`, or for no
+/// identity when it is null (`Native.changeContacts`), and returns the document as the change left
+/// it. `change` says which change it is, and what `code` and `text` are:
+///
+/// - `check`: refuses the code in `code`, as `add` would, and changes nothing;
+/// - `add`: saves the code in `code` under the name `text`;
+/// - `rename`: names the contact with the code `code` `text`;
+/// - `replace`: gives the contact with the code `code` the code in `text`;
+/// - `verify` and `unverify`: marks the contact with the code `code` as verified, or not;
+/// - `remove`: removes the contact with the code `code`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_changeContacts<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    document: JByteArray<'caller>,
+    secret_key: JByteArray<'caller>,
+    change: JString<'caller>,
+    code: JString<'caller>,
+    text: JString<'caller>,
+) -> JByteArray<'caller> {
+    unowned
+        .with_env(|env| -> Result<JByteArray<'caller>> {
+            let (contacts, kept) = lent(env, &document, &secret_key)?;
+            let change = change.try_to_string(env)?;
+            let code = code.try_to_string(env)?;
+            let text = if text.is_null() {
+                String::new()
+            } else {
+                text.try_to_string(env)?
+            };
+            let saved = || {
+                contacts
+                    .contact_with_code(&code)?
+                    .ok_or(HideError::UnknownContact)
+            };
+            let changed = match change.as_str() {
+                "check" => contacts.check_new_code(&code),
+                "add" => contacts.add(&code, &text).map(drop),
+                "rename" => saved().and_then(|c| contacts.rename(&c, &text)).map(drop),
+                "replace" => saved()
+                    .and_then(|c| contacts.replace_code(&c, &text))
+                    .map(drop),
+                "verify" => saved()
+                    .and_then(|c| contacts.set_verified(&c, true))
+                    .map(drop),
+                "unverify" => saved()
+                    .and_then(|c| contacts.set_verified(&c, false))
+                    .map(drop),
+                "remove" => saved().and_then(|c| contacts.remove(&c)),
+                _ => return Err(Error::WrongJValueType("change", "string")),
+            };
+            if let Err(error) = changed {
+                return Err(throw(env, error));
+            }
+            env.byte_array_from_slice(&kept.document())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The 30 digits that the identity whose secret key is `secret_key` and the contact with the code
+/// `code` in `document` compare (`Native.verificationNumber`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_verificationNumber<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    document: JByteArray<'caller>,
+    secret_key: JByteArray<'caller>,
+    code: JString<'caller>,
+) -> JString<'caller> {
+    unowned
+        .with_env(|env| -> Result<JString<'caller>> {
+            let (contacts, _) = lent(env, &document, &secret_key)?;
+            let code = code.try_to_string(env)?;
+            let number = contacts
+                .contact_with_code(&code)
+                .and_then(|c| c.ok_or(HideError::UnknownContact))
+                .and_then(|c| contacts.verification_number(&c));
+            match number {
+                Ok(Some(number)) => env.new_string(number),
+                Ok(None) => Err(throw(env, HideError::IdentityUnavailable)),
+                Err(error) => Err(throw(env, error)),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// The contacts in `document`, null for none yet, for the identity whose secret key is
+/// `secret_key`, null for none; and where they keep what they change, for the facade to take back.
+fn lent(env: &mut Env, document: &JByteArray, secret_key: &JByteArray) -> Result<(Contacts, Lent)> {
+    let kept = Lent::default();
+    if !document.is_null() {
+        *kept.0.lock().map_err(|_| Error::NullPtr("contacts"))? =
+            Some(env.convert_byte_array(document)?);
+    }
+    let identity = if secret_key.is_null() {
+        Identity::new(MemoryIdentityStorage::new())
+    } else {
+        Identity::new(MemoryIdentityStorage::with_secret_key(
+            &env.convert_byte_array(secret_key)?,
+        ))
+    };
+    Ok((Contacts::new(kept.clone(), identity), kept))
+}
+
+/// A contact as three strings: its code, its name, and whether it is verified.
+fn fields(contact: &Contact) -> [String; 3] {
+    [
+        contact.code().to_owned(),
+        contact.name().to_owned(),
+        contact.is_verified().to_string(),
+    ]
+}
+
+/// `texts` as a Java array of strings, each local reference let go once it is in the array.
+fn strings<'local>(
+    env: &mut Env<'local>,
+    texts: &[String],
+) -> Result<JObjectArray<'local, JString<'local>>> {
+    let array = env.new_object_type_array::<JString>(texts.len(), JString::null())?;
+    for (at, text) in texts.iter().enumerate() {
+        let string = env.new_string(text)?;
+        array.set_element(env, at, &string)?;
+        env.delete_local_ref(string);
+    }
+    Ok(array)
+}
+
+/// The contacts document the facade lent for one call: what the engine keeps in it, the facade
+/// keeps afterwards.
+#[derive(Clone, Default)]
+struct Lent(Arc<Mutex<Option<Vec<u8>>>>);
+
+impl Lent {
+    /// The document as the engine left it, empty when there was none and nothing was kept.
+    fn document(&self) -> Vec<u8> {
+        self.0
+            .lock()
+            .map(|kept| kept.clone().unwrap_or_default())
+            .unwrap_or_default()
+    }
+}
+
+impl ContactsStorage for Lent {
+    fn load(&self) -> std::result::Result<Option<Vec<u8>>, StorageError> {
+        Ok(self.0.lock().map_err(|e| e.to_string())?.clone())
+    }
+
+    fn save(&self, contacts: &[u8]) -> std::result::Result<(), StorageError> {
+        *self.0.lock().map_err(|e| e.to_string())? = Some(contacts.to_vec());
+        Ok(())
+    }
 }
 
 /// Where a new identity is made: it keeps the secret key the engine made, for newSecretKey to hand
