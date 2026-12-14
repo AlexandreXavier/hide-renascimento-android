@@ -15,17 +15,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.onFocusChanged
@@ -42,6 +48,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +63,10 @@ import uk.hideapp.hide.FormNote
 import uk.hideapp.hide.FormSection
 import uk.hideapp.hide.R
 import uk.hideapp.hide.TabScreen
+import uk.hideapp.hide.contacts.AddContactSheet
+import uk.hideapp.hide.contacts.ContactsModel
+import uk.hideapp.hide.contacts.IdentityModel
+import uk.hideapp.hide.core.Contact
 import uk.hideapp.hide.core.Hide
 import uk.hideapp.hide.core.Size
 import uk.hideapp.hide.explanation
@@ -66,8 +78,13 @@ import uk.hideapp.hide.read
  * message, and «Ocultar mensagem». [onHidden] shows the image once it is hidden.
  */
 @Composable
-fun HideScreen(model: HideModel, onHidden: () -> Unit) {
+fun HideScreen(model: HideModel, contacts: ContactsModel, identity: IdentityModel, onHidden: () -> Unit) {
     val cover by model.cover.collectAsStateWithLifecycle()
+    val recipient by model.recipient.collectAsStateWithLifecycle()
+    val all by contacts.all.collectAsStateWithLifecycle()
+    val identityState by identity.state.collectAsStateWithLifecycle()
+    var addingContact by rememberSaveable { mutableStateOf(false) }
+    var confirmingIdentity by rememberSaveable { mutableStateOf(false) }
     val isHiding by model.isHiding.collectAsStateWithLifecycle()
     val failure by model.failure.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -77,12 +94,14 @@ fun HideScreen(model: HideModel, onHidden: () -> Unit) {
     val choose = { uri: Uri? -> if (uri != null) model.chooseCover { files.read(uri, Hide.COVER_FILE_LIMIT) } }
 
     LaunchedEffect(model) { model.hidden.collect { onHidden() } }
+    // A contact renamed or given another code stays the recipient; one removed no longer can be.
+    LaunchedEffect(all) { all?.let { list -> model.followRecipient { contacts.current(it, list) } } }
 
     // A cover may come converted from the picker: nothing is hidden in it yet.
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), choose)
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), choose)
 
-    val capacity = model.capacity(cover)
+    val capacity = model.capacity(cover, recipient)
     val textBytes = textBytes(model.text.text)
     val blocker = blocker(capacity, textBytes)
 
@@ -99,14 +118,17 @@ fun HideScreen(model: HideModel, onHidden: () -> Unit) {
                     documents.launch(arrayOf("image/*"))
                 }
             }
-            FormSection(footer = { FormFooter(stringResource(R.string.anyone_can_reveal)) }) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.to)) },
-                    trailingContent = {
-                        Text(stringResource(R.string.anyone), style = MaterialTheme.typography.bodyLarge)
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                )
+            FormSection(
+                footer = {
+                    FormFooter(
+                        recipient?.let { stringResource(R.string.addressed_only_recipient, it.name) }
+                            ?: stringResource(R.string.anyone_can_reveal),
+                    )
+                },
+            ) {
+                RecipientPicker(recipient, all.orEmpty(), onChoose = model::chooseRecipient)
+                FormDivider(start = 16.dp)
+                FormButton(stringResource(R.string.add_contact_ellipsis), icon = null) { addingContact = true }
             }
             val messageLabel = stringResource(R.string.message)
             // The whole box above the keyboard, not only the line being written, while writing.
@@ -138,12 +160,88 @@ fun HideScreen(model: HideModel, onHidden: () -> Unit) {
             FormSection(footer = failure?.let { { FormFooter(stringResource(it.explanation), error = true) } }) {
                 HideButton(enabled = blocker == null && !isHiding, hiding = isHiding) {
                     focus.clearFocus()
-                    model.hide()
+                    // A destined message names its sender, so the first one needs the identity created.
+                    if (recipient != null && identityState == IdentityModel.State.None) confirmingIdentity = true else model.hide()
                 }
             }
         }
     }
+
+    if (addingContact) {
+        // Over the screen, so the image and the text are still there afterwards.
+        AddContactSheet(contacts, onClose = { addingContact = false }, onSaved = model::chooseRecipient)
+    }
+    if (confirmingIdentity) {
+        AlertDialog(
+            onDismissRequest = { confirmingIdentity = false },
+            title = { Text(stringResource(R.string.create_identity_question)) },
+            text = { Text(stringResource(R.string.addressed_creates_identity)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingIdentity = false
+                        // Ocultar creates it too, should it still be on its way: the same one.
+                        identity.create()
+                        model.hide()
+                    },
+                ) { Text(stringResource(R.string.create_identity_and_hide)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmingIdentity = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
+
+/**
+ * «Para» (the iPhone's menu picker): «Qualquer pessoa», then every contact by name, with a tick on
+ * the one chosen.
+ */
+@Composable
+private fun RecipientPicker(recipient: Contact?, all: List<Contact>, onChoose: (Contact?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val anyone = stringResource(R.string.anyone)
+    Box {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.to)) },
+            trailingContent = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        recipient?.name ?: anyone,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_unfold_more),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.clickable(role = Role.DropdownList) { open = true },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.testTag(RECIPIENTS_TAG)) {
+            (listOf(null) + all).forEach { contact ->
+                DropdownMenuItem(
+                    text = { Text(contact?.name ?: anyone) },
+                    onClick = {
+                        open = false
+                        onChoose(contact)
+                    },
+                    trailingIcon =
+                        if (contact?.code == recipient?.code) {
+                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
+                        } else {
+                            null
+                        },
+                )
+            }
+        }
+    }
+}
+
+/** The menu of «Para», for the tests. */
+const val RECIPIENTS_TAG = "destinatarios"
 
 /** The cover as it stands: none yet, opening, ready with its size, or why it could not be opened. */
 @Composable

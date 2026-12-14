@@ -26,7 +26,8 @@ A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad
 | Colar imagem (Extrair) | `PasteButton` do sistema, cheio e com o texto na língua do sistema, sem aviso | Uma linha como «Fotografias» e «Ficheiros», com o texto da app, ativa só quando a área de transferência tem um PNG ou um JPEG; ao colar, o sistema avisa que a HIDE colou | Comportamento do sistema |
 | «Fotografias» (Extrair) | `PhotosPicker` com o ficheiro original | O seletor de fotografias do sistema, que também dá o ficheiro original; num aparelho sem ele, o seletor de documentos, só com imagens | Comportamento do sistema |
 | Erros (Extrair e capa de Ocultar) | Texto na cor normal, depois do triângulo | Texto e ícone `warning` na cor de erro do esquema | Spec (#1), «Aspeto» |
-| «Para» (Ocultar) | Escolhe entre «Qualquer pessoa» e os contactos, com «Adicionar contacto…» | Linha fixa «Qualquer pessoa» até haver contactos (#8) | Ordem dos tickets |
+| «Para» (Ocultar) | `Picker` de menu: o nome escolhido à direita com `chevron.up.chevron.down`, e um menu com «Qualquer pessoa» e os contactos | Linha com o nome escolhido e «unfold_more», que abre um menu Material 3 com «Qualquer pessoa» e os contactos, com um visto no escolhido; «Adicionar contacto…» numa linha por baixo, como no iPhone | ADR-0002 |
+| Destinatário com outro código | Volta a «Qualquer pessoa» (ver os defeitos, no fim) | Continua a ser o destinatário, com o novo código, como pede o #8 | Comportamento pretendido |
 | Capa em HEIC (Ocultar) | Abre sempre | Abre onde o sistema a descodifica; onde não, explica que este Android não abre HEIC e pede JPEG ou PNG | Comportamento do sistema |
 | Teclado (Ocultar) | Barra «OK» por cima do teclado, para o fechar | Sem barra: o teclado fecha-se com o seu próprio botão ou com voltar. A caixa da mensagem fica inteira por cima do teclado | Comportamento do sistema |
 | Números (Ocultar) | «1280 × 960 px», «64 de 2560 bytes»: agrupados como a língua agrupa | Igual a partir do Android 11; no Android 8 a 10 o sistema agrupa todos os números de quatro algarismos («1 280») | Comportamento do sistema |
@@ -34,9 +35,9 @@ A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad
 | Guardar a imagem | «Guardar em Fotografias»; pede autorização «só adicionar» a Fotografias | «Guardar na galeria», em Imagens; grava sem permissão a partir do Android 10; no Android 8 e 9 pede a permissão de armazenamento | Comportamento do sistema |
 | Abrir com «HIDE» na partilha | Extensão de partilha numa folha por cima da app de origem | Atividade em diálogo por cima da app de origem, com os mesmos estados e botões | Comportamento do sistema |
 | «Fechar» na partilha | No canto da barra de navegação da folha, em cima | Botão de confirmação do diálogo, em baixo; tocar fora do diálogo ou voltar também fecha | Diálogo do Material 3 |
-| Remetente na partilha | Pelo nome guardado, com o selo, ou «Remetente desconhecido» | Por agora, uma mensagem destinada dá «Esta mensagem não é para si», como em Extrair; o diálogo já mostra «Remetente desconhecido» e o rodapé, e o nome com o selo chega com os contactos (#6) e as mensagens destinadas (#8) | Ordem dos tickets |
 | Português | pt-PT | `values-pt`: um aparelho em português do Brasil também vê pt-PT | Escolha da HIDE para Android; falta confirmar o que o iPhone mostra em pt-BR |
 
 ## Defeitos encontrados no iPhone
 
 - **Capa demasiado grande (Ocultar).** Uma capa acima de 64 MiB ou de 128 milhões de píxeis dá `IMAGE_TOO_LARGE`, cujo texto diz «O limite é de 20 MB e de 16 milhões de píxeis»: são os limites de Extrair, não os da capa. A HIDE para Android mostra o mesmo texto, como pede o #4, até se decidir o texto certo nas duas.
+- **Destinatário com outro código (Ocultar).** O comentário de `HideView` diz que o destinatário acompanha um contacto com o nome ou o código mudado, mas a procura é pelo código antigo (`all.first { $0.code == recipient.code }`): com um código novo não o encontra, e «Para» volta a «Qualquer pessoa» sem aviso. A HIDE para Android acompanha o contacto também na mudança de código.

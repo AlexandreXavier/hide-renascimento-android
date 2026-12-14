@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +47,8 @@ import uk.hideapp.hide.FormNote
 import uk.hideapp.hide.FormSection
 import uk.hideapp.hide.R
 import uk.hideapp.hide.TabScreen
+import uk.hideapp.hide.contacts.AddContactSheet
+import uk.hideapp.hide.contacts.ContactsModel
 import uk.hideapp.hide.core.ExtractedMessage
 import uk.hideapp.hide.core.Hide
 import uk.hideapp.hide.explanation
@@ -59,7 +62,7 @@ private val imageTypes = arrayOf("image/png", "image/jpeg")
  * of image below it, as on the iPhone.
  */
 @Composable
-fun ExtractScreen(model: ExtractModel = viewModel()) {
+fun ExtractScreen(contacts: ContactsModel, model: ExtractModel = viewModel()) {
     val outcome by model.outcome.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // The application's, which outlives the screen while a file is still being read.
@@ -79,7 +82,7 @@ fun ExtractScreen(model: ExtractModel = viewModel()) {
     TabScreen(R.string.reveal) { padding ->
         Form(padding) {
             FormSection {
-                Outcome(outcome, Modifier.padding(16.dp))
+                Outcome(outcome, contacts, Modifier.padding(16.dp))
             }
             FormSection(header = stringResource(R.string.choose_image)) {
                 FormButton(stringResource(R.string.photos), R.drawable.ic_photo_library) {
@@ -100,7 +103,7 @@ fun ExtractScreen(model: ExtractModel = viewModel()) {
 }
 
 @Composable
-private fun Outcome(outcome: ExtractModel.Outcome, modifier: Modifier = Modifier) {
+private fun Outcome(outcome: ExtractModel.Outcome, contacts: ContactsModel, modifier: Modifier = Modifier) {
     when (outcome) {
         ExtractModel.Outcome.Waiting ->
             FormNote(stringResource(R.string.choose_image_to_reveal), R.drawable.ic_visibility, modifier)
@@ -109,7 +112,7 @@ private fun Outcome(outcome: ExtractModel.Outcome, modifier: Modifier = Modifier
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text(stringResource(R.string.revealing), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        is ExtractModel.Outcome.Message -> MessageView(outcome.message, modifier)
+        is ExtractModel.Outcome.Message -> MessageView(outcome.message, contacts, modifier)
         is ExtractModel.Outcome.Failed ->
             FormNote(
                 stringResource(outcome.error.explanation),
@@ -121,11 +124,12 @@ private fun Outcome(outcome: ExtractModel.Outcome, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun MessageView(message: ExtractedMessage, modifier: Modifier = Modifier) {
+private fun MessageView(message: ExtractedMessage, contacts: ContactsModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     // A new message is not copied yet.
     var copied by rememberSaveable(message) { mutableStateOf(false) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        message.senderCode?.let { Sender(it, contacts) }
         SelectionContainer {
             Text(message.text, modifier = Modifier.fillMaxWidth())
         }
@@ -148,6 +152,40 @@ private fun MessageView(message: ExtractedMessage, modifier: Modifier = Modifier
                 ActionLabel(R.string.share_text, R.drawable.ic_share)
             }
         }
+    }
+}
+
+/** Who destined the message: a contact by name, or somebody not saved yet, with «Guardar como contacto». */
+@Composable
+private fun Sender(code: String, contacts: ContactsModel) {
+    // Looked up each time the list changes, so saving the sender names them at once.
+    val all = contacts.all.collectAsStateWithLifecycle().value ?: return
+    val contact = all.firstOrNull { it.code == code }
+    var saving by rememberSaveable(code) { mutableStateOf(false) }
+    if (contact != null) {
+        Row(
+            Modifier.padding(bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.from_sender, contact.name), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            if (contact.isVerified) {
+                Icon(
+                    painterResource(R.drawable.ic_verified_filled),
+                    contentDescription = stringResource(R.string.verified),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    } else {
+        Column {
+            Text(stringResource(R.string.unknown_sender), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = { saving = true }, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
+                Text(stringResource(R.string.save_as_contact))
+            }
+        }
+        if (saving) AddContactSheet(contacts, onClose = { saving = false }, initialCode = code)
     }
 }
 

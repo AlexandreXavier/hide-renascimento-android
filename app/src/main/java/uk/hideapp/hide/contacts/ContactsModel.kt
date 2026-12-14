@@ -1,6 +1,7 @@
 package uk.hideapp.hide.contacts
 
 import android.app.Application
+import java.util.concurrent.ConcurrentHashMap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,9 @@ import uk.hideapp.hide.core.HideError
  */
 class ContactsModel(application: Application) : AndroidViewModel(application) {
     private val contacts = Contacts.ofDevice(application)
+
+    /** The code each contact had before it was replaced, while the app runs: old code to new. */
+    private val newCodes = ConcurrentHashMap<String, String>()
 
     private val _all = MutableStateFlow<List<Contact>?>(null)
 
@@ -57,7 +61,13 @@ class ContactsModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun rename(contact: Contact, name: String): Contact = change { contacts.rename(contact, name) }
 
-    suspend fun replaceCode(contact: Contact, text: String): Contact = change { contacts.replaceCode(contact, text) }
+    suspend fun replaceCode(contact: Contact, text: String): Contact =
+        change {
+            contacts.replaceCode(contact, text).also { replaced ->
+                newCodes.remove(replaced.code)
+                newCodes[contact.code] = replaced.code
+            }
+        }
 
     suspend fun setVerified(contact: Contact, verified: Boolean): Contact =
         change { contacts.setVerified(contact, verified) }
@@ -75,6 +85,21 @@ class ContactsModel(application: Application) : AndroidViewModel(application) {
                 null
             }
         }
+
+    /**
+     * [contact] as it is in [all]: renamed, verified or given another code since it was read, or null
+     * once it is removed. What Ocultar's recipient follows.
+     */
+    fun current(contact: Contact, all: List<Contact>): Contact? {
+        var code = contact.code
+        val seen = mutableSetOf(code)
+        while (true) {
+            val next = newCodes[code] ?: break
+            if (!seen.add(next)) break
+            code = next
+        }
+        return all.firstOrNull { it.code == code }
+    }
 
     /** Makes [change], then reads the list again, whether it was made or refused. */
     private suspend fun <T> change(change: () -> T): T =

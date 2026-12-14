@@ -109,7 +109,7 @@ fun Root() {
             // Ocultar and its result, two screens of one tab that share its model.
             navigation(route = Tab.Hide.route, startDestination = HIDE_COMPOSE) {
                 composable(HIDE_COMPOSE) { entry ->
-                    HideScreen(hideModel(navController, entry), onHidden = { navController.navigate(HIDE_RESULT) })
+                    HideScreen(hideModel(navController, entry), contacts, identity, onHidden = { navController.navigate(HIDE_RESULT) })
                 }
                 composable(HIDE_RESULT) { entry ->
                     val model = hideModel(navController, entry)
@@ -117,7 +117,7 @@ fun Root() {
                     HiddenResultScreen(model, onBack = { navController.popBackStack(HIDE_COMPOSE, inclusive = false) })
                 }
             }
-            composable(Tab.Extract.route) { ExtractScreen() }
+            composable(Tab.Extract.route) { ExtractScreen(contacts) }
             // Contactos, «O meu código» and each contact, the screens of one tab.
             navigation(route = Tab.Contacts.route, startDestination = CONTACTS_LIST) {
                 composable(CONTACTS_LIST) {

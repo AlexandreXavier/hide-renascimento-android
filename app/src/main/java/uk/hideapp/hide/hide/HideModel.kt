@@ -21,10 +21,12 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uk.hideapp.hide.R
+import uk.hideapp.hide.core.Contact
 import uk.hideapp.hide.core.CoverImage
 import uk.hideapp.hide.core.Hide
 import uk.hideapp.hide.core.HiddenImage
 import uk.hideapp.hide.core.HideError
+import uk.hideapp.hide.core.Identity
 import uk.hideapp.hide.explanation
 
 /** A cover image with a message hidden in it, as a file ready to leave the app. */
@@ -59,8 +61,8 @@ fun blocker(capacity: Int?, textBytes: Int): Blocker? =
     }
 
 /**
- * Ocultar for one screen (HideModel of HIDE para iPhone e iPad): a cover image, a message, and the
- * image that carries it.
+ * Ocultar for one screen (HideModel of HIDE para iPhone e iPad): a cover image, who the message is
+ * for, the message, and the image that carries it.
  *
  * Only the main thread calls it. The engine's work runs off it, and what it opens is taken or
  * closed under [lock], so that no cover image is left open once it is replaced.
@@ -78,6 +80,14 @@ class HideModel(application: Application) : AndroidViewModel(application) {
 
     /** The message, as the person writes it. */
     val text = TextFieldState()
+
+    private val _recipient = MutableStateFlow<Contact?>(null)
+
+    /** Who alone can extract the message; null for anyone, an open message. */
+    val recipient: StateFlow<Contact?> = _recipient.asStateFlow()
+
+    /** The identity a destined message is sent from, created by the first one. */
+    private val identity = Identity.ofDevice(application)
 
     private val _cover = MutableStateFlow<Cover>(Cover.None)
     val cover: StateFlow<Cover> = _cover.asStateFlow()
@@ -123,8 +133,25 @@ class HideModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { ShareChosenReceiver.destinations.collect { delivered() } }
     }
 
-    /** What fits in the cover, in bytes of UTF-8; null with no cover. */
-    fun capacity(cover: Cover): Int? = (cover as? Cover.Ready)?.image?.openCapacity
+    /**
+     * What fits in the cover, in bytes of UTF-8, for a message to [recipient]: less for a destined
+     * message than for an open one. Null with no cover.
+     */
+    fun capacity(cover: Cover, recipient: Contact?): Int? =
+        (cover as? Cover.Ready)?.image?.let { if (recipient == null) it.openCapacity else it.addressedCapacity }
+
+    /** Makes the message for [recipient] alone, or for anyone when it is null. */
+    fun chooseRecipient(recipient: Contact?) {
+        _recipient.value = recipient
+    }
+
+    /**
+     * Follows the recipient through [current], which gives a contact as it is now: renamed or given
+     * another code, it stays the recipient; removed, the message is for anyone again.
+     */
+    fun followRecipient(current: (Contact) -> Contact?) {
+        _recipient.value = _recipient.value?.let(current)
+    }
 
     /** Opens the image [load] gives as the cover. A newer choice replaces one still opening. */
     fun chooseCover(load: suspend () -> ByteArray) {
@@ -146,7 +173,8 @@ class HideModel(application: Application) : AndroidViewModel(application) {
     /** Hides the message in the cover, and hands the result over by [hidden]. */
     fun hide() {
         val ready = _cover.value as? Cover.Ready ?: return
-        if (_isHiding.value || blocker(ready.image.openCapacity, textBytes(text.text)) != null) return
+        val recipient = _recipient.value
+        if (_isHiding.value || blocker(capacity(ready, recipient), textBytes(text.text)) != null) return
         val ticket = synchronized(lock) { choice }
         val message = text.text.toString()
         _isHiding.value = true
@@ -155,7 +183,7 @@ class HideModel(application: Application) : AndroidViewModel(application) {
             val outcome =
                 withContext(Dispatchers.Default) {
                     try {
-                        Result.success(hiddenResult(message, ready.image))
+                        Result.success(hiddenResult(message, ready.image, recipient))
                     } catch (error: HideError) {
                         Result.failure(error)
                     } catch (_: IllegalStateException) {
@@ -192,6 +220,7 @@ class HideModel(application: Application) : AndroidViewModel(application) {
     fun startOver() {
         replaceCover(Cover.None)
         text.clearText()
+        _recipient.value = null
         _failure.value = null
         _result.value = null
         _resultDelivered.value = false
@@ -243,8 +272,8 @@ class HideModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun hiddenResult(message: String, cover: CoverImage): HiddenResult {
-        val image = Hide.hide(message, cover)
+    private fun hiddenResult(message: String, cover: CoverImage, recipient: Contact?): HiddenResult {
+        val image = if (recipient == null) Hide.hide(message, cover) else Hide.hide(message, cover, recipient, identity)
         return HiddenResult(image, written(image.png))
     }
 

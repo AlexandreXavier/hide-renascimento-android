@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.Assert.assertEquals
+import androidx.lifecycle.viewmodel.compose.viewModel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,7 +97,7 @@ class ExtractTest {
     @Test
     fun pasteIsOnlyEnabledWithAnImageOnTheClipboard() {
         onMainThread { clipboard.setPrimaryClip(ClipData.newPlainText("", "Um texto, não uma imagem")) }
-        compose.setContent { HideTheme { ExtractScreen() } }
+        compose.setContent { HideTheme { ExtractScreen(viewModel()) } }
         compose.onNode(button(R.string.paste)).assertIsNotEnabled()
         onMainThread { clipboard.setPrimaryClip(imageClip("aberta.png", fixture("aberta.png"))) }
         // The system tells the app of the new clip a moment later.
@@ -121,7 +122,7 @@ class ExtractTest {
     /** Puts [file] on the clipboard as [name] and pastes it into Extrair. */
     private fun pasteIntoExtrair(name: String, file: ByteArray = fixture(name)) {
         onMainThread { clipboard.setPrimaryClip(imageClip(name, file)) }
-        compose.setContent { HideTheme { ExtractScreen() } }
+        compose.setContent { HideTheme { ExtractScreen(viewModel()) } }
         compose.onNode(button(R.string.paste)).assertIsEnabled().performClick()
     }
 
