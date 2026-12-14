@@ -23,8 +23,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
@@ -120,7 +121,8 @@ class ScreenshotTest {
             waitFor(hasTestTag(RECIPIENTS_TAG))
             compose.onNode(hasText(script.contacts[0]) and hasAnyAncestor(hasTestTag(RECIPIENTS_TAG))).performClick()
             compose.onNode(editor).performTextInput(script.message)
-            Espresso.closeSoftKeyboard()
+            // Through the activity's window: Espresso would need the focus a system dialog can take.
+            scenario.onActivity { WindowCompat.getInsetsController(it.window, it.window.decorView).hide(WindowInsetsCompat.Type.ime()) }
             shoot(1, "hide")
 
             compose.onNode(button(R.string.hide_message)).pressInForm()
