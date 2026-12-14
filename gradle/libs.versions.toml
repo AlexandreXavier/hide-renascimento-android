@@ -13,6 +13,8 @@ navigation-compose = "2.9.8"
 # The lifecycle that navigation-compose 2.9.8 brings.
 lifecycle = "2.9.4"
 exifinterface = "1.4.2"
+# The preview and the frames of «Ler QR» (issue #7), Apache 2.0; the QR itself is read by the engine.
+camerax = "1.7.0"
 annotation = "1.9.1"
 androidx-test-runner = "1.7.0"
 androidx-test-core = "1.7.0"
@@ -35,6 +37,9 @@ lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
 androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-junit" }

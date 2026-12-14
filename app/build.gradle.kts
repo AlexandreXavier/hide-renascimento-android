@@ -70,6 +70,11 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.exifinterface)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    // PreviewView only. camera-video is for recording, which CameraController alone uses, and
+    // brings media3, whose manifest asks for ACCESS_NETWORK_STATE (ADR-0006).
+    implementation(libs.camera.view) { exclude(group = "androidx.camera", module = "camera-video") }
     debugImplementation(libs.compose.ui.tooling)
 
     androidTestImplementation(platform(libs.compose.bom))
