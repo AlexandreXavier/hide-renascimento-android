@@ -2,6 +2,7 @@ package uk.hideapp.hide
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,12 +19,13 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
@@ -51,6 +53,9 @@ import uk.hideapp.hide.core.Identity
  */
 @RunWith(AndroidJUnit4::class)
 class ContactsTest {
+    // The v2 rule dispatches the screens' effects on the test's own dispatcher. The first rule ran
+    // them unconfined: an effect waiting on the engine off the main thread then went on, and
+    // recomposed, on that thread.
     @get:Rule val compose = createEmptyComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -98,17 +103,17 @@ class ContactsTest {
             waitFor(hasTestTag(VERIFICATION_NUMBER_TAG) or hasText(text(R.string.verification_needs_identity)))
             if (shown(hasText(text(R.string.verification_needs_identity)))) {
                 compose.onNodeWithText(text(R.string.identity_belongs_to_device), substring = true).assertExists()
-                compose.onNode(button(R.string.create_identity)).performScrollTo().performClick()
+                compose.onNode(button(R.string.create_identity)).pressInForm()
             }
             waitFor(hasTestTag(VERIFICATION_NUMBER_TAG))
             val number = textOf(hasTestTag(VERIFICATION_NUMBER_TAG))
             assertTrue(number, Regex("""\d{5}( \d{5}){5}""").matches(number))
 
             val verified = hasText(text(R.string.verified)) and isToggleable()
-            compose.onNode(verified).performScrollTo().assertIsOff().performClick()
+            compose.onNode(verified).performScrollTo().assertIsOff().pressInForm()
             waitFor(verified and isOn())
 
-            compose.onNode(button(R.string.rename)).performScrollTo().performClick()
+            compose.onNode(button(R.string.rename)).pressInForm()
             typeInDialog().performTextReplacement(NEW_NAME)
             compose.onNode(button(R.string.save) and hasAnyAncestor(isDialog())).performClick()
             waitFor(hasText(NEW_NAME) and !hasClickAction())
@@ -119,7 +124,7 @@ class ContactsTest {
 
             // Removing asks first.
             compose.onNode(contactRow(NEW_NAME)).performClick()
-            compose.onNode(button(R.string.delete_contact)).performScrollTo().performClick()
+            compose.onNode(button(R.string.delete_contact)).pressInForm()
             waitFor(hasText(text(R.string.delete_contact_question)))
             compose.onNodeWithText(text(R.string.delete_contact_consequence)).assertExists()
             compose.onNode(button(R.string.delete) and hasAnyAncestor(isDialog())).performClick()
@@ -169,13 +174,13 @@ class ContactsTest {
             waitFor(hasText(text(R.string.verified)) and isToggleable())
             compose.onNode(hasText(text(R.string.verified)) and isToggleable()).performScrollTo().assertIsOn()
 
-            compose.onNode(button(R.string.replace_code)).performScrollTo().performClick()
+            compose.onNode(button(R.string.replace_code)).pressInForm()
             waitFor(hasText(text(R.string.replace_code_hint)))
             typeInDialog().performTextInput(code("destinatario"))
             compose.onNode(button(R.string.replace) and hasAnyAncestor(isDialog())).performClick()
             waitFor(hasText(text(R.string.error_same_code)))
 
-            compose.onNode(button(R.string.replace_code)).performScrollTo().performClick()
+            compose.onNode(button(R.string.replace_code)).pressInForm()
             typeInDialog().performTextInput(Identity.link(code("terceira")))
             compose.onNode(button(R.string.replace) and hasAnyAncestor(isDialog())).performClick()
             waitFor(hasText(code("terceira")))
@@ -196,7 +201,7 @@ class ContactsTest {
     }
 
     private fun openAddContact() {
-        compose.onNode(button(R.string.add_contact)).performScrollTo().performClick()
+        compose.onNode(button(R.string.add_contact)).pressInForm()
         waitFor(hasTestTag(CONTACT_CODE_TAG))
     }
 
@@ -218,6 +223,14 @@ class ContactsTest {
         waitFor(field)
         return compose.onNode(field)
     }
+
+    /**
+     * Presses a row of a form, scrolled into view first. The form scrolls under the top and bottom
+     * bars, so on a small screen a row scrolled to an edge of the view is still under a bar, and a
+     * tap there would land on the bar: the row's own click action is used instead.
+     */
+    private fun SemanticsNodeInteraction.pressInForm(): SemanticsNodeInteraction =
+        performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
 
     private fun button(id: Int) = hasText(text(id)) and hasClickAction()
 
