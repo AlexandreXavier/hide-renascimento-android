@@ -59,19 +59,22 @@ const val MY_CODE_LINK_TAG = "ligacao-do-meu-codigo"
 
 /**
  * O meu código (MyCodeView of HIDE para iPhone e iPad): what creating the identity of this device
- * means, and the code to share once it exists, as a QR and as a link.
+ * means, and the code to share once it exists, as a QR and as a link. Next to the list of contacts,
+ * the screen has no arrow back: [showsBack] is false.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyCodeScreen(model: IdentityModel, onBack: () -> Unit) {
+fun MyCodeScreen(model: IdentityModel, onBack: () -> Unit, showsBack: Boolean = true) {
     val state by model.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.my_code)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+                    if (showsBack) {
+                        IconButton(onClick = onBack) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+                        }
                     }
                 },
             )

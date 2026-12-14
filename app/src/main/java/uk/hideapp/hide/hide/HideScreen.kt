@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,9 +40,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -55,7 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import uk.hideapp.hide.Form
+import uk.hideapp.hide.Columns
 import uk.hideapp.hide.FormButton
 import uk.hideapp.hide.FormDivider
 import uk.hideapp.hide.FormFooter
@@ -71,6 +67,7 @@ import uk.hideapp.hide.core.Hide
 import uk.hideapp.hide.core.Size
 import uk.hideapp.hide.explanation
 import uk.hideapp.hide.formatCount
+import uk.hideapp.hide.hasTwoColumns
 import uk.hideapp.hide.read
 
 /**
@@ -106,7 +103,8 @@ fun HideScreen(model: HideModel, contacts: ContactsModel, identity: IdentityMode
     val blocker = blocker(capacity, textBytes)
 
     TabScreen(R.string.hide) { padding ->
-        Form(padding) {
+        // The cover in a column of its own, where the screen is wide enough, as on an iPad.
+        Columns(padding, leading = {
             FormSection(header = stringResource(R.string.cover_image)) {
                 CoverRow(cover, Modifier.padding(16.dp))
                 FormDivider()
@@ -118,6 +116,7 @@ fun HideScreen(model: HideModel, contacts: ContactsModel, identity: IdentityMode
                     documents.launch(arrayOf("image/*"))
                 }
             }
+        }, trailing = {
             FormSection(
                 footer = {
                     FormFooter(
@@ -164,7 +163,7 @@ fun HideScreen(model: HideModel, contacts: ContactsModel, identity: IdentityMode
                     if (recipient != null && identityState == IdentityModel.State.None) confirmingIdentity = true else model.hide()
                 }
             }
-        }
+        })
     }
 
     if (addingContact) {
@@ -253,16 +252,8 @@ private fun CoverRow(cover: HideModel.Cover, modifier: Modifier = Modifier) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text(stringResource(R.string.opening_image), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        is HideModel.Cover.Ready ->
-            Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                cover.preview?.let { preview ->
-                    Image(
-                        preview,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)),
-                    )
-                }
+        is HideModel.Cover.Ready -> {
+            val size = @Composable {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(pixelSize(R.string.pixel_size, cover.image.size))
                     if (cover.image.isReduced) {
@@ -274,6 +265,19 @@ private fun CoverRow(cover: HideModel.Cover, modifier: Modifier = Modifier) {
                     }
                 }
             }
+            // Side by side in a row; one over the other where the image has a column to itself.
+            if (hasTwoColumns()) {
+                Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    cover.preview?.let { ChosenImage(it) }
+                    size()
+                }
+            } else {
+                Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    cover.preview?.let { ChosenImage(it) }
+                    size()
+                }
+            }
+        }
         is HideModel.Cover.Failed ->
             FormNote(stringResource(cover.explanation), R.drawable.ic_warning, modifier, color = MaterialTheme.colorScheme.error)
     }

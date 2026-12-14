@@ -20,7 +20,6 @@ import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -119,7 +118,7 @@ class ContactsTest {
             waitFor(hasText(NEW_NAME) and !hasClickAction())
 
             // Back in the list it carries its new name and the mark.
-            compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+            backToTheList()
             waitFor(contactRow(NEW_NAME) and hasContentDescription(text(R.string.verified)))
 
             // Removing asks first.
@@ -233,6 +232,12 @@ class ContactsTest {
         performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
 
     private fun button(id: Int) = hasText(text(id)) and hasClickAction()
+
+    /** Back to the list from a contact: on a phone, by the arrow; beside the list, it is already in view. */
+    private fun backToTheList() {
+        val back = hasContentDescription(text(R.string.back)) and hasClickAction()
+        if (compose.onAllNodes(back).fetchSemanticsNodes().isNotEmpty()) compose.onNode(back).performClick()
+    }
 
     private fun waitFor(matcher: SemanticsMatcher) {
         compose.waitUntil(10_000) { shown(matcher) }

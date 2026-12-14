@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -131,16 +132,27 @@ fun FormButton(
     )
 }
 
-/** A row of a [FormSection] that opens another screen: the iPhone's `NavigationLink`, with its icon. */
+/**
+ * A row of a [FormSection] that opens another screen: the iPhone's `NavigationLink`, with its icon.
+ * [selected] when what it opens is in the column beside it.
+ */
 @Composable
-fun FormLink(title: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+fun FormLink(title: String, @DrawableRes icon: Int, selected: Boolean = false, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(title) },
         leadingContent = { Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = selectedRowColor(selected)),
+        modifier = Modifier.clickable(onClick = onClick).selectedRow(selected),
     )
 }
+
+/** The background of a row of a list, marked while what it opens is in the column beside it. */
+@Composable
+fun selectedRowColor(selected: Boolean): Color =
+    if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+
+/** Says that a row is [selected], only when it is: a row in one column is never selected. */
+fun Modifier.selectedRow(selected: Boolean): Modifier = if (selected) semantics { this.selected = true } else this
 
 /** The colours of a text field that is a row of a [FormSection]: no box and no line of its own. */
 @Composable

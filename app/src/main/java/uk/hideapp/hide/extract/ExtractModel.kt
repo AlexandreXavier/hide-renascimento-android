@@ -1,6 +1,7 @@
 package uk.hideapp.hide.extract
 
 import android.app.Application
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -15,6 +16,7 @@ import uk.hideapp.hide.core.ExtractedMessage
 import uk.hideapp.hide.core.Hide
 import uk.hideapp.hide.core.HideError
 import uk.hideapp.hide.core.Identity
+import uk.hideapp.hide.hide.preview
 
 /**
  * Extrair for one screen (ExtractModel of HIDE para iPhone e iPad): an image goes in and the
@@ -37,30 +39,40 @@ class ExtractModel(application: Application) : AndroidViewModel(application) {
     private val state = MutableStateFlow<Outcome>(Outcome.Waiting)
     val outcome: StateFlow<Outcome> = state.asStateFlow()
 
+    private val shown = MutableStateFlow<ImageBitmap?>(null)
+
+    /** A small copy of the image chosen, which a screen wide enough shows next to its choice. */
+    val preview: StateFlow<ImageBitmap?> = shown.asStateFlow()
+
     private var current: Job? = null
 
     /** Extracts from the file [load] reads. A newer choice replaces one still in progress. */
     fun extract(load: suspend () -> ByteArray) {
         current?.cancel()
         state.value = Outcome.Extracting
+        shown.value = null
         current =
             viewModelScope.launch {
                 // Cancelled meanwhile, withContext throws instead of returning, so an older choice
                 // never shows over a newer one.
-                state.value = withContext(Dispatchers.Default) { extracted(load) }
+                val file = withContext(Dispatchers.Default) { read(load) }
+                state.value = file?.let { withContext(Dispatchers.Default) { extracted(it) } } ?: Outcome.Failed(HideError.InvalidImage())
+                // After the outcome, which never waits for it.
+                if (file != null) shown.value = withContext(Dispatchers.Default) { preview(file) }
             }
     }
 
-    private suspend fun extracted(load: suspend () -> ByteArray): Outcome {
-        val file =
-            try {
-                load()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // The image never reached us: the file could not be read or the picker gave nothing.
-                return Outcome.Failed(HideError.InvalidImage())
-            }
+    /** The file [load] reads; null when the image never reached us: unreadable, or nothing chosen. */
+    private suspend fun read(load: suspend () -> ByteArray): ByteArray? =
+        try {
+            load()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+
+    private fun extracted(file: ByteArray): Outcome {
         return try {
             Outcome.Message(Hide.extract(file, identity))
         } catch (error: HideError) {

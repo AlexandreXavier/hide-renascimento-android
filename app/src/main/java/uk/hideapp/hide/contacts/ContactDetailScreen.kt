@@ -62,11 +62,19 @@ private enum class Asking { Nothing, Rename, Replace, Remove }
 /**
  * One contact (ContactDetailView of HIDE para iPhone e iPad): its name, its code, the verification,
  * and removing it. [code] is the contact's code when the screen opened; [onBack] leaves the screen,
- * which also happens once the contact is removed.
+ * which also happens once the contact is removed, and [onCodeReplaced] is given the code that
+ * replaced it. Next to the list, the screen has no arrow back: [showsBack] is false.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ContactDetailScreen(code: String, contacts: ContactsModel, identity: IdentityModel, onBack: () -> Unit) {
+fun ContactDetailScreen(
+    code: String,
+    contacts: ContactsModel,
+    identity: IdentityModel,
+    onBack: () -> Unit,
+    showsBack: Boolean = true,
+    onCodeReplaced: (String) -> Unit = {},
+) {
     val all by contacts.all.collectAsStateWithLifecycle()
     // A replaced code is a new identity for the same person: the screen follows it.
     var shownCode by rememberSaveable { mutableStateOf(code) }
@@ -89,8 +97,11 @@ fun ContactDetailScreen(code: String, contacts: ContactsModel, identity: Identit
         changing = true
         scope.launch {
             try {
-                shownCode = apply().code
+                val changed = apply().code
+                val replaced = changed != shownCode
+                shownCode = changed
                 failure = null
+                if (replaced) onCodeReplaced(changed)
             } catch (error: HideError) {
                 failure = error to (if (error is HideError.DuplicateContact) contacts.nameOfContact(text) else null)
             } finally {
@@ -104,8 +115,10 @@ fun ContactDetailScreen(code: String, contacts: ContactsModel, identity: Identit
             TopAppBar(
                 title = { Text(contact?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+                    if (showsBack) {
+                        IconButton(onClick = onBack) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+                        }
                     }
                 },
             )

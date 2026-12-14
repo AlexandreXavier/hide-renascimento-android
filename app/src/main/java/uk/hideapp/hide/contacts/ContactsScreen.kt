@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,21 +29,24 @@ import uk.hideapp.hide.R
 import uk.hideapp.hide.TabScreen
 import uk.hideapp.hide.core.Contact
 import uk.hideapp.hide.explanation
+import uk.hideapp.hide.selectedRow
+import uk.hideapp.hide.selectedRowColor
 
 /**
  * Contactos (ContactsView of HIDE para iPhone e iPad): «O meu código» on top, then the contacts by
  * name, and «Adicionar contacto», which opens in a bottom sheet. [onContact] opens a contact by its
- * code.
+ * code. [selected] is what the column beside the list shows, when there is one: [MY_CODE_SELECTED]
+ * or a contact's code.
  */
 @Composable
-fun ContactsScreen(contacts: ContactsModel, onMyCode: () -> Unit, onContact: (String) -> Unit) {
+fun ContactsScreen(contacts: ContactsModel, onMyCode: () -> Unit, onContact: (String) -> Unit, selected: String? = null) {
     val all by contacts.all.collectAsStateWithLifecycle()
     val failure by contacts.failure.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     TabScreen(R.string.contacts) { padding ->
         Form(padding) {
             FormSection {
-                FormLink(stringResource(R.string.my_code), R.drawable.ic_qr_code_2, onClick = onMyCode)
+                FormLink(stringResource(R.string.my_code), R.drawable.ic_qr_code_2, selected = selected == MY_CODE_SELECTED, onClick = onMyCode)
             }
             FormSection(
                 header = stringResource(R.string.contacts),
@@ -58,7 +60,7 @@ fun ContactsScreen(contacts: ContactsModel, onMyCode: () -> Unit, onContact: (St
                 },
             ) {
                 all.orEmpty().forEach { contact ->
-                    ContactRow(contact) { onContact(contact.code) }
+                    ContactRow(contact, selected = selected == contact.code) { onContact(contact.code) }
                     FormDivider(start = 16.dp)
                 }
                 FormButton(stringResource(R.string.add_contact), R.drawable.ic_add) { adding = true }
@@ -70,7 +72,7 @@ fun ContactsScreen(contacts: ContactsModel, onMyCode: () -> Unit, onContact: (St
 
 /** A contact in the list: its name, and the seal when it is verified. */
 @Composable
-private fun ContactRow(contact: Contact, onClick: () -> Unit) {
+private fun ContactRow(contact: Contact, selected: Boolean, onClick: () -> Unit) {
     ListItem(
         // The seal right after the name, as on the iPhone.
         headlineContent = {
@@ -85,7 +87,7 @@ private fun ContactRow(contact: Contact, onClick: () -> Unit) {
                 }
             }
         },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = selectedRowColor(selected)),
+        modifier = Modifier.clickable(onClick = onClick).selectedRow(selected),
     )
 }
