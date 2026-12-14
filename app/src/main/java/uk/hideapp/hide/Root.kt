@@ -2,12 +2,19 @@ package uk.hideapp.hide
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,11 +41,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import uk.hideapp.hide.contacts.AddContactSheet
-import uk.hideapp.hide.contacts.ContactDetailScreen
 import uk.hideapp.hide.contacts.ContactsModel
-import uk.hideapp.hide.contacts.ContactsScreen
+import uk.hideapp.hide.contacts.ContactsTab
 import uk.hideapp.hide.contacts.IdentityModel
-import uk.hideapp.hide.contacts.MyCodeScreen
 import uk.hideapp.hide.extract.ExtractScreen
 import uk.hideapp.hide.hide.HiddenResultScreen
 import uk.hideapp.hide.hide.HideModel
@@ -48,9 +53,6 @@ import uk.hideapp.hide.theme.HideTheme
 
 private const val HIDE_COMPOSE = "hide/compose"
 private const val HIDE_RESULT = "hide/result"
-private const val CONTACTS_LIST = "contacts/list"
-private const val MY_CODE = "contacts/my-code"
-private const val CONTACT = "contacts/contact"
 
 /** The model of Ocultar, which lives as long as its tab's graph; [entry] is one of its screens. */
 @Composable
@@ -80,8 +82,9 @@ private fun NavHostController.show(tab: Tab) =
     }
 
 /**
- * The app: a navigation bar with Ocultar, Extrair and Contactos. Each tab keeps its state while
- * another is shown, as on the iPhone.
+ * The app: a navigation bar with Ocultar, Extrair and Contactos, or a rail at the side where the
+ * window is wide enough for two columns. Each tab keeps its state while another is shown, as on the
+ * iPhone, and as the window changes width.
  *
  * [openedLink] is a contact link the app was opened with: Contactos shows «Adicionar contacto» with
  * it, and [onLinkTaken] is called once it has.
@@ -106,66 +109,83 @@ fun Root(openedLink: String? = null, onLinkTaken: () -> Unit = {}) {
         linkOpenings++
         onLinkTaken()
     }
+    val twoColumns = hasTwoColumns()
+    // Read here, not in the bar or the rail, so that both follow the tab shown from the start.
+    val shown = Tab.entries.firstOrNull { tab -> entry?.destination?.hierarchy?.any { it.route == tab.route } == true }
+    val isShown = { tab: Tab -> tab == shown }
+    val icon =
+        @Composable { tab: Tab ->
+            Icon(painterResource(if (isShown(tab)) tab.selectedIcon else tab.icon), contentDescription = null)
+        }
     Scaffold(
         // The bar takes the bottom inset; each tab takes the top one with its own app bar.
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { tab ->
-                    val selected = entry?.destination?.hierarchy?.any { it.route == tab.route } == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { navController.show(tab) },
-                        icon = {
-                            Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null)
-                        },
-                        label = { Text(stringResource(tab.title)) },
-                    )
+            if (!twoColumns) {
+                NavigationBar {
+                    Tab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = isShown(tab),
+                            onClick = { navController.show(tab) },
+                            icon = { icon(tab) },
+                            label = { Text(stringResource(tab.title)) },
+                        )
+                    }
                 }
             }
         },
     ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = Tab.Hide.route,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-        ) {
-            // Ocultar and its result, two screens of one tab that share its model.
-            navigation(route = Tab.Hide.route, startDestination = HIDE_COMPOSE) {
-                composable(HIDE_COMPOSE) { entry ->
-                    HideScreen(hideModel(navController, entry), contacts, identity, onHidden = { navController.navigate(HIDE_RESULT) })
-                }
-                composable(HIDE_RESULT) { entry ->
-                    val model = hideModel(navController, entry)
-                    viewModel<ResultScreenLeaving>().left = model::resultClosed
-                    HiddenResultScreen(model, onBack = { navController.popBackStack(HIDE_COMPOSE, inclusive = false) })
-                }
-            }
-            composable(Tab.Extract.route) { ExtractScreen(contacts) }
-            // Contactos, «O meu código» and each contact, the screens of one tab.
-            navigation(route = Tab.Contacts.route, startDestination = CONTACTS_LIST) {
-                composable(CONTACTS_LIST) {
-                    ContactsScreen(
-                        contacts,
-                        onMyCode = { navController.navigate(MY_CODE) },
-                        onContact = { code -> navController.navigate("$CONTACT/$code") },
-                    )
-                }
-                composable(MY_CODE) { MyCodeScreen(identity, onBack = { navController.popBackStack() }) }
-                composable("$CONTACT/{code}") { entry ->
-                    ContactDetailScreen(
-                        code = entry.arguments?.getString("code").orEmpty(),
-                        contacts = contacts,
-                        identity = identity,
-                        // Only while it is the screen on top, so that leaving it twice leaves it once.
-                        onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
-                    )
+        Row(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            if (twoColumns) {
+                // The iPad's tab bar, at the side: the rail takes the inset of its edge.
+                NavigationRail {
+                    Spacer(Modifier.weight(1f))
+                    Tab.entries.forEach { tab ->
+                        NavigationRailItem(
+                            selected = isShown(tab),
+                            onClick = { navController.show(tab) },
+                            icon = { icon(tab) },
+                            label = { Text(stringResource(tab.title)) },
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
                 }
             }
+            Tabs(navController, identity, contacts, Modifier.weight(1f).consumeWindowInsets(railSide(twoColumns)))
         }
         linkToAdd?.let { link ->
             key(linkOpenings) { AddContactSheet(contacts, onClose = { linkToAdd = null }, initialCode = link) }
         }
+    }
+}
+
+/** The inset the rail has taken, none without it. */
+@Composable
+private fun railSide(twoColumns: Boolean): WindowInsets =
+    if (twoColumns) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets(0)
+
+/** The screens of the three tabs. */
+@Composable
+private fun Tabs(navController: NavHostController, identity: IdentityModel, contacts: ContactsModel, modifier: Modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = Tab.Hide.route,
+        modifier = modifier,
+    ) {
+        // Ocultar and its result, two screens of one tab that share its model.
+        navigation(route = Tab.Hide.route, startDestination = HIDE_COMPOSE) {
+            composable(HIDE_COMPOSE) { entry ->
+                HideScreen(hideModel(navController, entry), contacts, identity, onHidden = { navController.navigate(HIDE_RESULT) })
+            }
+            composable(HIDE_RESULT) { entry ->
+                val model = hideModel(navController, entry)
+                viewModel<ResultScreenLeaving>().left = model::resultClosed
+                HiddenResultScreen(model, onBack = { navController.popBackStack(HIDE_COMPOSE, inclusive = false) })
+            }
+        }
+        composable(Tab.Extract.route) { ExtractScreen(contacts) }
+        // Contactos, with «O meu código» and each contact: the list and what was chosen in it.
+        composable(Tab.Contacts.route) { ContactsTab(contacts, identity) }
     }
 }
 

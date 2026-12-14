@@ -40,7 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import uk.hideapp.hide.Form
+import uk.hideapp.hide.Columns
 import uk.hideapp.hide.FormButton
 import uk.hideapp.hide.FormDivider
 import uk.hideapp.hide.FormNote
@@ -52,6 +52,8 @@ import uk.hideapp.hide.contacts.ContactsModel
 import uk.hideapp.hide.core.ExtractedMessage
 import uk.hideapp.hide.core.Hide
 import uk.hideapp.hide.explanation
+import uk.hideapp.hide.hasTwoColumns
+import uk.hideapp.hide.hide.ChosenImage
 import uk.hideapp.hide.read
 
 /** The types Extrair takes, from Ficheiros and from the clipboard: the only two that carry a message. */
@@ -59,7 +61,8 @@ private val imageTypes = arrayOf("image/png", "image/jpeg")
 
 /**
  * Extrair (ExtractView of HIDE para iPhone e iPad). On a phone the outcome is on top and the choice
- * of image below it, as on the iPhone.
+ * of image below it, as on the iPhone; where the screen is wide enough, the choice is on the left,
+ * with the image chosen, and the outcome on the right, as on an iPad.
  */
 @Composable
 fun ExtractScreen(contacts: ContactsModel, model: ExtractModel = viewModel()) {
@@ -78,13 +81,18 @@ fun ExtractScreen(contacts: ContactsModel, model: ExtractModel = viewModel()) {
         if (uri != null) extract(uri)
     }
     val canPaste = clipboardHasImage(clipboard)
+    val preview by model.preview.collectAsStateWithLifecycle()
+    val twoColumns = hasTwoColumns()
 
     TabScreen(R.string.reveal) { padding ->
-        Form(padding) {
-            FormSection {
-                Outcome(outcome, contacts, Modifier.padding(16.dp))
-            }
+        // The image on one side and what it carries on the other, where the screen is wide enough.
+        Columns(padding, trailingFirstWhenNarrow = true, leading = {
             FormSection(header = stringResource(R.string.choose_image)) {
+                // Only where the image has a column to itself: on a phone, the outcome is enough.
+                preview?.takeIf { twoColumns }?.let {
+                    ChosenImage(it, Modifier.padding(16.dp))
+                    FormDivider()
+                }
                 FormButton(stringResource(R.string.photos), R.drawable.ic_photo_library) {
                     photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
@@ -98,7 +106,11 @@ fun ExtractScreen(contacts: ContactsModel, model: ExtractModel = viewModel()) {
                     extract(clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri)
                 }
             }
-        }
+        }, trailing = {
+            FormSection {
+                Outcome(outcome, contacts, Modifier.padding(16.dp))
+            }
+        })
     }
 }
 
