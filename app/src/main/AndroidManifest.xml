@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET (ADR-0006). The one permission is storage on Android 8 and 9, asked for only when
-     the image is saved to the gallery; from Android 10 the gallery takes it without one. -->
+<!-- No INTERNET (ADR-0006). Two permissions, each asked for only when it is needed: storage on
+     Android 8 and 9, when the image is saved to the gallery (from Android 10 the gallery takes it
+     without one), and the camera, when «Ler QR» is tapped (issue #7). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Without a camera the app still installs; the code is then pasted. -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
 
     <!-- Up to Android 11, no backup and no transfer at all (backup_rules.xml, should a manufacturer
          not follow allowBackup); from Android 12, the rules in data_extraction_rules.xml. -->
