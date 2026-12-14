@@ -232,12 +232,20 @@ class LayoutTest {
      */
     private fun resize(dp: Pair<Int, Int>) {
         shell("wm size ${(dp.first * density).roundToInt()}x${(dp.second * density).roundToInt()}")
+        // A screen that changes shape may turn with it, frozen or not, as the CI's emulator does: held
+        // upright again, as a foldable is held when it opens or closes.
+        val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        shell("wm user-rotation lock ${Surface.ROTATION_0}")
+        instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0)
         // Until the window has the new width, not only another one: on a slow emulator it passes through
         // other sizes on the way. Its window covers the screen, edge to edge.
         try {
-            compose.waitUntil(30_000) { abs(windowWidth() - dp.first) < 2 }
+            compose.waitUntil(30_000) { display.rotation == Surface.ROTATION_0 && abs(windowWidth() - dp.first) < 2 }
         } catch (_: ComposeTimeoutException) {
-            throw AssertionError("the window is ${windowSize()} dp, not ${dp.first} dp wide, after wm size ${dp.first}x${dp.second} dp")
+            throw AssertionError(
+                "the window is ${windowSize()} dp at rotation ${display.rotation}, not ${dp.first} dp wide, " +
+                    "after wm size ${dp.first}x${dp.second} dp",
+            )
         }
         compose.waitForIdle()
     }
