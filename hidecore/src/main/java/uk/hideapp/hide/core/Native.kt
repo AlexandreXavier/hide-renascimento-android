@@ -60,6 +60,12 @@ internal object Native {
     @JvmStatic external fun qrPng(text: String, scale: Int): ByteArray?
 
     /**
+     * The text of the QR code with a code in a camera frame, [luma] its brightness, [width] ×
+     * [height] bytes from the top row. Fails with QR_WITHOUT_CODE or NO_QR_CODE.
+     */
+    @JvmStatic external fun codeInFrame(luma: ByteArray, width: Int, height: Int): String
+
+    /**
      * Every contact in [document], or none when it is null, in the order of the list: three strings
      * each, its code, its name, and `true` or `false` for whether it is verified.
      */

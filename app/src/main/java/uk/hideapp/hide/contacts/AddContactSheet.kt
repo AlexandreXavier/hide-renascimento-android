@@ -1,7 +1,12 @@
 package uk.hideapp.hide.contacts
 
+import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +45,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import uk.hideapp.hide.FormButton
@@ -58,17 +64,19 @@ const val CODE_PROBLEM_TAG = "problema-do-codigo"
 const val CONTACT_NAME_TAG = "nome-do-contacto"
 
 /**
- * What is wrong with a code: the [error], the name the code is already saved under when that is
- * the error, and the [code] it was said of. Editing the code makes it no longer apply.
+ * What is wrong with a code, or with reading one: its [explanation], the name the code is already
+ * saved under when it is a repeat, and the [code] it was said of. Editing the code makes it no
+ * longer apply.
  */
-private data class CodeProblem(val error: HideError, val existingName: String?, val code: String)
+private data class CodeProblem(@param:StringRes val explanation: Int, val existingName: String?, val code: String)
 
 /**
  * Adicionar contacto (AddContactView of HIDE para iPhone e iPad), in a bottom sheet: another person's
  * code saved under a name. The code comes as a link, alone, or inside any text that was pasted.
  *
- * A pasted code is checked at once, so that one that cannot be saved is explained before a name is
- * asked for, and so is [initialCode], the code the sheet opens with: a sender's, from Extrair.
+ * A pasted code, or one read in a QR, is checked at once, so that one that cannot be saved is
+ * explained before a name is asked for, and so is [initialCode], the code the sheet opens with: a
+ * sender's, from Extrair. The camera is asked for when «Ler QR» is tapped, and never before.
  * [onSaved] is given the contact saved, as Ocultar makes it the recipient.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,11 +96,13 @@ fun AddContactSheet(
     var name by rememberSaveable { mutableStateOf("") }
     var codeProblem by remember { mutableStateOf<CodeProblem?>(null) }
     var failure by remember { mutableStateOf<HideError?>(null) }
+    val canScan = remember(context) { canScanQr(context) }
+    var scanning by rememberSaveable { mutableStateOf(false) }
 
     val close: () -> Unit = { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }
 
     suspend fun problem(error: HideError, text: String) =
-        CodeProblem(error, if (error is HideError.DuplicateContact) contacts.nameOfContact(text) else null, text)
+        CodeProblem(error.explanation, if (error is HideError.DuplicateContact) contacts.nameOfContact(text) else null, text)
 
     fun check(text: String) {
         scope.launch {
@@ -111,6 +121,19 @@ fun AddContactSheet(
     fun fill(text: String) {
         code = text
         check(text)
+    }
+
+    val askForCamera =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) scanning = true else codeProblem = CodeProblem(R.string.camera_denied, null, code)
+        }
+
+    fun scan() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            scanning = true
+        } else {
+            askForCamera.launch(Manifest.permission.CAMERA)
+        }
     }
 
     val canSave = code.isNotEmpty() && name.isNotEmpty()
@@ -162,11 +185,10 @@ fun AddContactSheet(
                     if (problem != null) {
                         val text =
                             problem.existingName?.let { stringResource(R.string.duplicate_contact_named, it) }
-                                ?: stringResource(problem.error.explanation)
+                                ?: stringResource(problem.explanation)
                         Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag(CODE_PROBLEM_TAG))
                     } else {
-                        // «Ler QR» comes with issue #7.
-                        FormFooter(stringResource(R.string.add_contact_hint))
+                        FormFooter(stringResource(if (canScan) R.string.add_contact_hint_with_qr else R.string.add_contact_hint))
                     }
                 },
             ) {
@@ -195,6 +217,10 @@ fun AddContactSheet(
                 FormButton(stringResource(android.R.string.paste), R.drawable.ic_content_paste) {
                     clipboardText(context)?.let(::fill)
                 }
+                if (canScan) {
+                    FormDivider(start = 16.dp)
+                    FormButton(stringResource(R.string.scan_qr), R.drawable.ic_qr_code_scanner, onClick = ::scan)
+                }
             }
             val nameLabel = stringResource(R.string.name)
             FormSection(
@@ -214,6 +240,15 @@ fun AddContactSheet(
                 )
             }
         }
+    }
+    if (scanning) {
+        QrScanner(
+            onRead = { text ->
+                scanning = false
+                fill(text)
+            },
+            onCancel = { scanning = false },
+        )
     }
 }
 

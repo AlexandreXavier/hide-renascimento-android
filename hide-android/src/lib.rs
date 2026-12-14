@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 
 use hide_core::{
     Contact, Contacts, ContactsStorage, CoverImage, Hide, HideError, Identity, IdentityStorage,
-    ImageDecoder, Kind, MemoryIdentityStorage, PixelImage, Size, StorageError, qr_png,
+    ImageDecoder, Kind, MemoryIdentityStorage, PixelImage, QrReader, Size, StorageError, qr_png,
 };
 use jni::errors::{Error, Result, ThrowRuntimeExAndDefault};
 use jni::objects::{JByteArray, JClass, JIntArray, JObject, JObjectArray, JString};
@@ -290,6 +290,34 @@ pub extern "system" fn Java_uk_hideapp_hide_core_Native_qrPng<'caller>(
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+/// The text of the QR code with a code in a camera frame (`Native.codeInFrame`), read by the
+/// engine's [`QrReader`] as it reads an image file: the first QR, or else any other in the frame
+/// that holds a code. `luma` is the frame's brightness, `width × height` bytes from the top row.
+/// Throws `QR_WITHOUT_CODE` when the QR read holds no code, and `NO_QR_CODE` when none is read.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_codeInFrame<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    luma: JByteArray<'caller>,
+    width: jint,
+    height: jint,
+) -> JString<'caller> {
+    unowned
+        .with_env(|env| -> Result<JString<'caller>> {
+            let size = Size {
+                width: usize::try_from(width).unwrap_or(0),
+                height: usize::try_from(height).unwrap_or(0),
+            };
+            let mut file = vec![Frame::MARK];
+            file.extend(env.convert_byte_array(&luma)?);
+            match QrReader::new(Frame(size)).code_in(&file) {
+                Ok(text) => env.new_string(text),
+                Err(error) => Err(throw(env, error)),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// Every contact in `document` (`Native.contacts`), in the order of the list: by name, with accents
 /// and capitals not counting. Each contact is three strings, its code, its name, and `true` or
 /// `false` for whether it is verified.
@@ -535,6 +563,37 @@ fn throw(env: &mut Env, error: HideError) -> Error {
     ) {
         Ok(()) => Error::JavaException,
         Err(error) => error,
+    }
+}
+
+/// A camera frame as the engine's [`QrReader`] opens it: a mark, then one byte of brightness a
+/// pixel. The mark keeps any frame from being taken for a PNG.
+struct Frame(Size);
+
+impl Frame {
+    const MARK: u8 = 0;
+
+    /// The brightness in `file`, when it is the mark and then a byte for each pixel.
+    fn luma<'a>(&self, file: &'a [u8]) -> Option<&'a [u8]> {
+        let (&mark, luma) = file.split_first()?;
+        let pixels = self.0.width.checked_mul(self.0.height)?;
+        (mark == Self::MARK && pixels > 0 && luma.len() == pixels).then_some(luma)
+    }
+}
+
+impl ImageDecoder for Frame {
+    fn size(&self, file: &[u8]) -> Option<Size> {
+        self.luma(file).map(|_| self.0)
+    }
+
+    /// Grey in RGBA, which the reader turns back into the same brightness.
+    fn decode(&self, file: &[u8], _longest_side: Option<usize>) -> Option<PixelImage> {
+        let rgba = self
+            .luma(file)?
+            .iter()
+            .flat_map(|&y| [y, y, y, u8::MAX])
+            .collect();
+        Some(PixelImage { size: self.0, rgba })
     }
 }
 
