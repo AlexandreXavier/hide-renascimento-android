@@ -124,7 +124,7 @@ class ScreenshotTest {
             shoot(1, "hide")
 
             compose.onNode(button(R.string.hide_message)).pressInForm()
-            waitFor(button(R.string.save_to_photos), timeout = 120_000)
+            waitFor(button(R.string.save_to_gallery), timeout = 120_000)
             shoot(2, "hidden")
 
             // Extrair: an open message in the same mountains, pasted as if copied from a chat.
@@ -153,6 +153,8 @@ class ScreenshotTest {
             }
             compose.onNode(button(R.string.my_code)).performClick()
             waitFor(hasTestTag(MY_CODE_LINK_TAG))
+            // The QR is drawn off the main thread, after the link.
+            waitFor(hasContentDescription(text(R.string.my_code_qr)), timeout = 30_000)
             shoot(if (twoColumns) 5 else 6, "my-code")
         }
     }
@@ -190,7 +192,7 @@ class ScreenshotTest {
 
     /** [file] as another app would lend it, from the debug build's provider. */
     private fun served(name: String, file: ByteArray): Uri {
-        val shared = File(context.cacheDir, "screenshots/$name").apply {
+        val shared = File(context.cacheDir, "tests/$name").apply {
             checkNotNull(parentFile).mkdirs()
             writeBytes(file)
         }

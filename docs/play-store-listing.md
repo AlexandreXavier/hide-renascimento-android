@@ -11,10 +11,11 @@ Limites do Google Play: nome 30 carateres, descrição breve 80, descrição com
 | Conta de programador | «xani» |
 | Pacote | `uk.hideapp.hide`, uma app nova; o `pt.xani.hide` da mesma conta é outra app |
 | Língua predefinida | Inglês (Reino Unido), como no App Store |
-| Preço | 2,99 € com Portugal como país de base; o Google Play converte para os outros |
+| Preço | 2,99 € em Portugal, com IVA. A Consola pede o preço sem imposto: 2,43 €, que com os 23 % dá 2,99 €, e converte-o para os outros países |
 | Países | Todos menos a França: a França pede a declaração de cifra, como no App Store. A China continental não tem Google Play |
-| Categoria | Ferramentas |
-| Classificação etária | Questionário IARC com todas as respostas «Não»: sem interação entre utilizadores dentro da app, sem localização, sem compras dentro da app |
+| Categoria | Utilitários, como no App Store (a Consola não tem «Ferramentas») |
+| Teste fechado | Faixa «Alpha», nos mesmos países, com a lista de testadores «novo» do `pt.xani.hide`; comentários para o email de contacto |
+| Classificação etária | Questionário IARC, categoria «Todos os outros tipos de aplicações», com todas as respostas «Não»: sem interação entre utilizadores dentro da app, sem localização, sem compras dentro da app |
 | Público-alvo | A partir dos 13 anos: a app não é feita para crianças, e abaixo dos 13 aplicar-se-ia a política Famílias |
 | Anúncios | Não tem |
 | Acesso à app | Tudo disponível sem conta nem início de sessão |
