@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import uk.hideapp.hide.Form
 import uk.hideapp.hide.FormButton
@@ -74,7 +75,9 @@ fun ContactDetailScreen(code: String, contacts: ContactsModel, identity: Identit
     var changing by remember { mutableStateOf(false) }
     // Removed, here or anywhere else: nothing is left to show.
     LaunchedEffect(all, contact, changing) { if (all != null && contact == null && !changing) onBack() }
-    val scope = rememberCoroutineScope()
+    // The changes come back on the main thread, which alone may change what is shown, whatever
+    // thread the composition's own context would resume them on.
+    val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
     var asking by rememberSaveable { mutableStateOf(Asking.Nothing) }
     var draft by rememberSaveable { mutableStateOf("") }
     // Why the last change was refused, and the name the code is saved under when it is a repeat.

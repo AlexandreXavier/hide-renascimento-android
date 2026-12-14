@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import uk.hideapp.hide.FormButton
 import uk.hideapp.hide.FormDivider
@@ -71,7 +72,9 @@ private data class CodeProblem(val error: HideError, val existingName: String?, 
 @Composable
 fun AddContactSheet(contacts: ContactsModel, onClose: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    // The changes come back on the main thread, which alone may change what is shown, whatever
+    // thread the composition's own context would resume them on.
+    val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var code by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }

@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
@@ -108,7 +109,7 @@ class ContactsTest {
             waitFor(verified and isOn())
 
             compose.onNode(button(R.string.rename)).performScrollTo().performClick()
-            compose.onNode(dialogField()).performTextReplacement(NEW_NAME)
+            typeInDialog().performTextReplacement(NEW_NAME)
             compose.onNode(button(R.string.save) and hasAnyAncestor(isDialog())).performClick()
             waitFor(hasText(NEW_NAME) and !hasClickAction())
 
@@ -119,7 +120,7 @@ class ContactsTest {
             // Removing asks first.
             compose.onNode(contactRow(NEW_NAME)).performClick()
             compose.onNode(button(R.string.delete_contact)).performScrollTo().performClick()
-            compose.onNodeWithText(text(R.string.delete_contact_question)).assertExists()
+            waitFor(hasText(text(R.string.delete_contact_question)))
             compose.onNodeWithText(text(R.string.delete_contact_consequence)).assertExists()
             compose.onNode(button(R.string.delete) and hasAnyAncestor(isDialog())).performClick()
             waitFor(button(R.string.add_contact))
@@ -169,16 +170,18 @@ class ContactsTest {
             compose.onNode(hasText(text(R.string.verified)) and isToggleable()).performScrollTo().assertIsOn()
 
             compose.onNode(button(R.string.replace_code)).performScrollTo().performClick()
-            compose.onNodeWithText(text(R.string.replace_code_hint)).assertExists()
-            compose.onNode(dialogField()).performTextInput(code("destinatario"))
+            waitFor(hasText(text(R.string.replace_code_hint)))
+            typeInDialog().performTextInput(code("destinatario"))
             compose.onNode(button(R.string.replace) and hasAnyAncestor(isDialog())).performClick()
             waitFor(hasText(text(R.string.error_same_code)))
 
             compose.onNode(button(R.string.replace_code)).performScrollTo().performClick()
-            compose.onNode(dialogField()).performTextInput(Identity.link(code("terceira")))
+            typeInDialog().performTextInput(Identity.link(code("terceira")))
             compose.onNode(button(R.string.replace) and hasAnyAncestor(isDialog())).performClick()
             waitFor(hasText(code("terceira")))
             compose.onNode(hasText(text(R.string.name)) and hasText(NAME)).assertExists()
+            // The number for the new code takes a moment, and the switch comes with it.
+            waitFor(hasText(text(R.string.verified)) and isToggleable())
             compose.onNode(hasText(text(R.string.verified)) and isToggleable()).performScrollTo().assertIsOff()
             compose.onNodeWithText(text(R.string.error_same_code)).assertDoesNotExist()
         }
@@ -209,8 +212,12 @@ class ContactsTest {
     /** The row of the contact named [name] in the list. */
     private fun contactRow(name: String) = hasText(name) and hasClickAction()
 
-    /** The text field of the dialog in view. */
-    private fun dialogField() = hasSetTextAction() and hasAnyAncestor(isDialog())
+    /** The text field of the dialog in view, once the dialog has opened: on a slow device it takes a moment. */
+    private fun typeInDialog(): SemanticsNodeInteraction {
+        val field = hasSetTextAction() and hasAnyAncestor(isDialog())
+        waitFor(field)
+        return compose.onNode(field)
+    }
 
     private fun button(id: Int) = hasText(text(id)) and hasClickAction()
 
