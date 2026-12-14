@@ -48,6 +48,13 @@ class Identity(private val storage: IdentityStorage) {
          * `#`, so it is never sent to whoever serves the page.
          */
         fun link(code: String): String = Native.link(code)
+
+        /**
+         * Whether [url] is a contact link, as the HIDE web and the other HIDE make it: https,
+         * `app.hideapp.uk`, and a fragment that starts with `contacto=`, whatever follows. A link
+         * with a broken code is still one, so that the app opens and explains it.
+         */
+        fun isContactLink(url: String): Boolean = Native.isContactLink(url)
     }
 }
 

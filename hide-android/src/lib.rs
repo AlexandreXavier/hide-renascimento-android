@@ -361,6 +361,21 @@ pub extern "system" fn Java_uk_hideapp_hide_core_Native_contactWithCode<'caller>
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+/// Whether `url` is a contact link (`Native.isContactLink`), whatever follows `contacto=`: one
+/// with a broken code is still one, so that the code can be explained.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_isContactLink<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    url: JString<'caller>,
+) -> jboolean {
+    unowned
+        .with_env(|env| -> Result<jboolean> {
+            Ok(Identity::is_contact_link(&url.try_to_string(env)?))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// Whether `text` holds a code (`Native.containsCode`): a code alone, a contact link, or any text
 /// with one in it.
 #[unsafe(no_mangle)]

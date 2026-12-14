@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From Android 15 the filter matches the fragment `contacto=`, so only contact links come
+         to the app (ADR-0004). -->
+    <bool name="opens_contact_links">true</bool>
+</resources>

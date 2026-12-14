@@ -44,6 +44,33 @@ class IdentityTest {
         }
     }
 
+    /**
+     * A contact link is https on app.hideapp.uk with a fragment that starts with `contacto=`,
+     * even with a broken code; every other link of the HIDE web is not one.
+     */
+    @Test
+    fun aContactLinkIsKnownByItsFragment() {
+        val code = WebFixtures.testIdentity("destinatario").getString("code")
+        for (link in listOf(
+            Identity.link(code),
+            "https://app.hideapp.uk/#contacto=npub1nada",
+            "HTTPS://APP.HIDEAPP.UK/#contacto=$code",
+            "https://app.hideapp.uk/#contacto%3D$code",
+        )) {
+            assertTrue(link, Identity.isContactLink(link))
+        }
+        for (link in listOf(
+            "https://app.hideapp.uk/",
+            "https://app.hideapp.uk/#ocultar",
+            "https://app.hideapp.uk/?contacto=$code",
+            "http://app.hideapp.uk/#contacto=$code",
+            "https://hideapp.uk/#contacto=$code",
+            code,
+        )) {
+            assertFalse(link, Identity.isContactLink(link))
+        }
+    }
+
     /** No identity until one is created; creating it again keeps the first. */
     @Test
     fun theIdentityIsCreatedOnceAndNeverReplaced() {

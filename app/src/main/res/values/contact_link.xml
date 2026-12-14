@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether a contact link opens the app (ADR-0004): not before Android 15, which cannot tell
+         it apart from the other links of the HIDE web; there, the link opens the HIDE web. -->
+    <bool name="opens_contact_links">false</bool>
+</resources>
