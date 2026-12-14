@@ -5,4 +5,11 @@
     <style name="Theme.Hide" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/surface</item>
     </style>
+
+    <!-- «Partilhar → HIDE»: no window of its own, only the dialog Compose draws over the app that
+         shared the image. Light or dark from Theme.Hide. -->
+    <style name="Theme.Hide.Share">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

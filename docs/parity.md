@@ -27,6 +27,8 @@ A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad
 | Copiar mensagem extraída | Texto normal | Marcado como sensível, para o Android 13+ não o mostrar na pré-visualização da área de transferência | Comportamento do sistema |
 | Guardar a imagem | «Guardar em Fotografias»; pede autorização «só adicionar» a Fotografias | «Guardar na galeria», em Imagens; grava sem permissão a partir do Android 10; no Android 8 e 9 pede a permissão de armazenamento | Comportamento do sistema |
 | Abrir com «HIDE» na partilha | Extensão de partilha numa folha por cima da app de origem | Atividade em diálogo por cima da app de origem, com os mesmos estados e botões | Comportamento do sistema |
+| «Fechar» na partilha | No canto da barra de navegação da folha, em cima | Botão de confirmação do diálogo, em baixo; tocar fora do diálogo ou voltar também fecha | Diálogo do Material 3 |
+| Remetente na partilha | Pelo nome guardado, com o selo, ou «Remetente desconhecido» | Por agora, uma mensagem destinada dá «Esta mensagem não é para si», como em Extrair; o diálogo já mostra «Remetente desconhecido» e o rodapé, e o nome com o selo chega com os contactos (#6) e as mensagens destinadas (#8) | Ordem dos tickets |
 | Português | pt-PT | `values-pt`: um aparelho em português do Brasil também vê pt-PT | Escolha da HIDE para Android; falta confirmar o que o iPhone mostra em pt-BR |
 
 ## Defeitos encontrados no iPhone

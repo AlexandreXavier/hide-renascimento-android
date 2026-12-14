@@ -29,6 +29,23 @@
             </intent-filter>
         </activity>
 
+        <!-- «Partilhar → HIDE»: one image from another app's share sheet, extracted in a dialog over
+             that app. Only ACTION_SEND: with two or more images (ACTION_SEND_MULTIPLE) HIDE is not
+             offered. Its own empty affinity keeps it out of the app's task, so closing it goes back
+             to the app that shared the image, and out of the recent apps. -->
+        <activity
+            android:name=".share.ShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Hide.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <!-- The image Ocultar wrote, lent to the destination chosen in the share sheet. -->
         <provider
             android:name="androidx.core.content.FileProvider"

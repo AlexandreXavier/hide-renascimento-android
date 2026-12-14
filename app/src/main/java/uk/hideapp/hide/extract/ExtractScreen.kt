@@ -152,7 +152,7 @@ private fun MessageView(message: ExtractedMessage, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun ActionLabel(title: Int, icon: Int) {
+internal fun ActionLabel(title: Int, icon: Int) {
     Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
     Text(stringResource(title), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
 }
@@ -183,7 +183,7 @@ private fun clipboardHasImage(clipboard: ClipboardManager): Boolean {
  * preview. The key is ClipDescription.EXTRA_IS_SENSITIVE, written out because the constant is from
  * Android 13; earlier versions ignore it.
  */
-private fun copySensitive(context: Context, text: String) {
+internal fun copySensitive(context: Context, text: String) {
     val clip = ClipData.newPlainText("", text)
     clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
