@@ -51,6 +51,31 @@ object Hide {
     }
 
     /**
+     * Hides [text] in [cover] as a message addressed to [recipient]: only they extract it, and they
+     * see it came from [sender]. The first addressed message creates that identity.
+     *
+     * Not even the sender extracts the result again, so the check before it is returned is that the
+     * image gives back, byte for byte, the envelope that was sealed; when it does not, the error is
+     * [HideError.VerificationFailed]. The cover is not changed.
+     *
+     * @throws HideError when the text is empty or does not fit, or the identity cannot be read or
+     *   created.
+     */
+    fun hide(text: String, cover: CoverImage, recipient: Contact, sender: Identity): HiddenImage {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        // An empty or too long text is refused before an identity is created for it.
+        if (bytes.isEmpty()) throw HideError.EmptyMessage()
+        if (bytes.size > cover.addressedCapacity) throw HideError.CapacityExceeded()
+        if (sender.code() == null) sender.create()
+        val secretKey = sender.secretKey() ?: throw HideError.IdentityUnavailable()
+        val png =
+            cover.withAddress { address ->
+                engine { Native.hideFor(address, bytes, recipient.code, secretKey, decoder) }
+            }
+        return HiddenImage(png = png, size = cover.size, textBytes = bytes.size)
+    }
+
+    /**
      * The most bytes Extrair reads: a larger file is [HideError.ImageTooLarge] without being opened,
      * so whoever reads the file needs to read no more than one byte past it.
      */
@@ -67,7 +92,15 @@ object Hide {
      */
     fun extract(file: ByteArray): ExtractedMessage = extract(file, secretKey = null)
 
-    /** Extracts as the identity whose secret key is [secretKey]; the tests' identities, for now. */
+    /**
+     * Extracts as [identity]: an addressed message opens only as the identity it was addressed to,
+     * and with any other, or with none yet, it is [HideError.NotForYou]. Nothing is created.
+     *
+     * @throws HideError when there is no message to give, or the identity cannot be read.
+     */
+    fun extract(file: ByteArray, identity: Identity): ExtractedMessage = extract(file, identity.secretKey())
+
+    /** Extracts as the identity whose secret key is [secretKey], or as none when it is null. */
     internal fun extract(file: ByteArray, secretKey: ByteArray?): ExtractedMessage {
         val (text, kind, sender) = engine { Native.extract(file, decoder, secretKey) }
         return ExtractedMessage(

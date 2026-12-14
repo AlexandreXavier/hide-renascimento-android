@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -28,6 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import uk.hideapp.hide.core.Contact
 import uk.hideapp.hide.core.ExtractedMessage
 import uk.hideapp.hide.extract.ExtractModel
 import uk.hideapp.hide.share.SHARED_MESSAGE_TAG
@@ -120,11 +122,22 @@ class ShareTest {
 
     @Test
     fun aDestinedMessageNamesItsSenderAsUnknownWithTheHintToSaveIt() {
-        // No contact can be saved yet, so a destined message's sender is always unknown.
+        // The sender is not among the contacts.
         show(ExtractedMessage("Só para ti", ExtractedMessage.Kind.Addressed, senderCode = "npub1remetente"))
         assertShownTagged("Só para ti")
         assertShown(text(R.string.unknown_sender))
         assertShown(text(R.string.save_sender_in_app))
+    }
+
+    @Test
+    fun aDestinedMessageFromAContactNamesItsSender() {
+        val sender = Contact(code = "npub1remetente", name = "Ana", isVerified = true)
+        show(ExtractedMessage("Só para ti", ExtractedMessage.Kind.Addressed, senderCode = sender.code), listOf(sender))
+        assertShownTagged("Só para ti")
+        assertShown(context.getString(R.string.from_sender, "Ana"))
+        assertTrue(compose.onAllNodes(hasContentDescription(text(R.string.verified))).fetchSemanticsNodes().isNotEmpty())
+        compose.onNode(hasText(text(R.string.unknown_sender))).assertDoesNotExist()
+        compose.onNode(hasText(text(R.string.save_sender_in_app))).assertDoesNotExist()
     }
 
     @Test
@@ -143,11 +156,11 @@ class ShareTest {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .setComponent(ComponentName(context, ShareActivity::class.java))
 
-    private fun show(message: ExtractedMessage) {
+    private fun show(message: ExtractedMessage, contacts: List<Contact> = emptyList()) {
         val host = launch(Intent(context, ComponentActivity::class.java))
         host.onActivity { activity ->
             (activity as ComponentActivity).setContent {
-                HideTheme { SharedImageDialog(ExtractModel.Outcome.Message(message), onClose = {}) }
+                HideTheme { SharedImageDialog(ExtractModel.Outcome.Message(message), contacts, onClose = {}) }
             }
         }
     }

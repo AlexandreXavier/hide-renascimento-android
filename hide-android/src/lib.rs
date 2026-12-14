@@ -121,6 +121,47 @@ pub extern "system" fn Java_uk_hideapp_hide_core_Native_hide<'caller>(
         .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+/// Hides `text` in the cover image at `cover` as a message addressed to the code `recipient`, from
+/// the identity whose secret key is `secret_key` (`Native.hideFor`), and returns the PNG that
+/// carries it. The engine read back, byte for byte, the envelope it sealed before returning it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_uk_hideapp_hide_core_Native_hideFor<'caller>(
+    mut unowned: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    cover: jlong,
+    text: JByteArray<'caller>,
+    recipient: JString<'caller>,
+    secret_key: JByteArray<'caller>,
+    decoder: JObject<'caller>,
+) -> JByteArray<'caller> {
+    unowned
+        .with_env(|env| -> Result<JByteArray<'caller>> {
+            let cover = opened(cover)?;
+            let text = String::from_utf8(env.convert_byte_array(&text)?)
+                .map_err(|_| Error::WrongJValueType("UTF-8", "bytes"))?;
+            let recipient = recipient.try_to_string(env)?;
+            // The engine makes a contact only by saving one: this list, which has no identity and
+            // so refuses no code as this device's own, is thrown away at once.
+            let (contacts, _) = lent(env, &JByteArray::null(), &JByteArray::null())?;
+            let recipient = match contacts.add(&recipient, "recipient") {
+                Ok(contact) => contact,
+                Err(error) => return Err(throw(env, error)),
+            };
+            let sender = Identity::new(MemoryIdentityStorage::with_secret_key(
+                &env.convert_byte_array(&secret_key)?,
+            ));
+            let hide = Hide::new(SystemDecoder {
+                vm: env.get_java_vm()?,
+                decoder: env.new_global_ref(&decoder)?,
+            });
+            match hide.hide_for(&text, cover, &recipient, &sender) {
+                Ok(hidden) => env.byte_array_from_slice(&hidden.png),
+                Err(error) => Err(throw(env, error)),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// Extracts the message hidden in `file`, a PNG or a JPEG read as it is (`Native.extract`), as the
 /// identity whose secret key is `secret_key`, or as none when it is null. What comes back is the
 /// text, `open` or `addressed`, and the code of whoever addressed it (null for an open message).

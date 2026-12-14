@@ -1,6 +1,7 @@
 package uk.hideapp.hide.extract
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -13,12 +14,16 @@ import kotlinx.coroutines.withContext
 import uk.hideapp.hide.core.ExtractedMessage
 import uk.hideapp.hide.core.Hide
 import uk.hideapp.hide.core.HideError
+import uk.hideapp.hide.core.Identity
 
 /**
  * Extrair for one screen (ExtractModel of HIDE para iPhone e iPad): an image goes in and the
- * message, or the reason there is none, comes out. Nothing is asked in between.
+ * message, or the reason there is none, comes out. Nothing is asked in between: a destined message
+ * opens with the identity of this device, when it has one.
  */
-class ExtractModel : ViewModel() {
+class ExtractModel(application: Application) : AndroidViewModel(application) {
+    private val identity = Identity.ofDevice(application)
+
     sealed interface Outcome {
         data object Waiting : Outcome
 
@@ -57,7 +62,7 @@ class ExtractModel : ViewModel() {
                 return Outcome.Failed(HideError.InvalidImage())
             }
         return try {
-            Outcome.Message(Hide.extract(file))
+            Outcome.Message(Hide.extract(file, identity))
         } catch (error: HideError) {
             Outcome.Failed(error)
         }

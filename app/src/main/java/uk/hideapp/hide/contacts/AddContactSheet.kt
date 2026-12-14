@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,7 @@ import uk.hideapp.hide.FormDivider
 import uk.hideapp.hide.FormFooter
 import uk.hideapp.hide.FormSection
 import uk.hideapp.hide.R
+import uk.hideapp.hide.core.Contact
 import uk.hideapp.hide.core.HideError
 import uk.hideapp.hide.explanation
 import uk.hideapp.hide.formTextFieldColors
@@ -73,18 +75,24 @@ private data class CodeProblem(@param:StringRes val explanation: Int, val existi
  * code saved under a name. The code comes as a link, alone, or inside any text that was pasted.
  *
  * A pasted code, or one read in a QR, is checked at once, so that one that cannot be saved is
- * explained before a name is asked for. The camera is asked for when «Ler QR» is tapped, and never
- * before.
+ * explained before a name is asked for, and so is [initialCode], the code the sheet opens with: a
+ * sender's, from Extrair. The camera is asked for when «Ler QR» is tapped, and never before.
+ * [onSaved] is given the contact saved, as Ocultar makes it the recipient.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddContactSheet(contacts: ContactsModel, onClose: () -> Unit) {
+fun AddContactSheet(
+    contacts: ContactsModel,
+    onClose: () -> Unit,
+    initialCode: String? = null,
+    onSaved: (Contact) -> Unit = {},
+) {
     val context = LocalContext.current
     // The changes come back on the main thread, which alone may change what is shown, whatever
     // thread the composition's own context would resume them on.
     val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var code by rememberSaveable { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf(initialCode.orEmpty()) }
     var name by rememberSaveable { mutableStateOf("") }
     var codeProblem by remember { mutableStateOf<CodeProblem?>(null) }
     var failure by remember { mutableStateOf<HideError?>(null) }
@@ -107,6 +115,8 @@ fun AddContactSheet(contacts: ContactsModel, onClose: () -> Unit) {
                 }
         }
     }
+
+    LaunchedEffect(Unit) { if (initialCode != null) check(initialCode) }
 
     fun fill(text: String) {
         code = text
@@ -132,7 +142,7 @@ fun AddContactSheet(contacts: ContactsModel, onClose: () -> Unit) {
         val text = code
         scope.launch {
             try {
-                contacts.add(text, name)
+                onSaved(contacts.add(text, name))
                 close()
             } catch (error: HideError) {
                 when (error) {

@@ -30,6 +30,18 @@ internal object Native {
     @JvmStatic external fun hide(cover: Long, text: ByteArray, decoder: SystemImageDecoder): ByteArray
 
     /**
+     * Hides [text], UTF-8, in the cover image at [cover] as a message addressed to the code
+     * [recipient], from the identity whose secret key is [secretKey], and returns the PNG.
+     */
+    @JvmStatic external fun hideFor(
+        cover: Long,
+        text: ByteArray,
+        recipient: String,
+        secretKey: ByteArray,
+        decoder: SystemImageDecoder,
+    ): ByteArray
+
+    /**
      * Extracts the message hidden in [file] as the identity whose secret key is [secretKey], or as
      * none when it is null: the text, `open` or `addressed`, and the sender's code or null.
      */

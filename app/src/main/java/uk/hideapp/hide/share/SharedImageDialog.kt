@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import uk.hideapp.hide.FormNote
 import uk.hideapp.hide.R
+import uk.hideapp.hide.core.Contact
 import uk.hideapp.hide.core.ExtractedMessage
 import uk.hideapp.hide.explanation
 import uk.hideapp.hide.extract.ActionLabel
@@ -37,9 +40,12 @@ import uk.hideapp.hide.extract.copySensitive
 /** The extracted message's text, as the iPhone's accessibility identifier names it. */
 const val SHARED_MESSAGE_TAG = "mensagem-extraida"
 
-/** The dialog «HIDE» over the app that shared the image: what it carries, and «Fechar». */
+/**
+ * The dialog «HIDE» over the app that shared the image: what it carries, and «Fechar». [contacts]
+ * name the sender of a destined message, when it is saved.
+ */
 @Composable
-fun SharedImageDialog(outcome: ExtractModel.Outcome, onClose: () -> Unit) {
+fun SharedImageDialog(outcome: ExtractModel.Outcome, contacts: List<Contact>?, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
@@ -47,14 +53,14 @@ fun SharedImageDialog(outcome: ExtractModel.Outcome, onClose: () -> Unit) {
         text = {
             // A long message scrolls inside the dialog, under its title and above «Fechar».
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                SharedOutcome(outcome)
+                SharedOutcome(outcome, contacts)
             }
         },
     )
 }
 
 @Composable
-private fun SharedOutcome(outcome: ExtractModel.Outcome) {
+private fun SharedOutcome(outcome: ExtractModel.Outcome, contacts: List<Contact>?) {
     when (outcome) {
         // The image is read as soon as the dialog opens, so there is nothing to wait for.
         ExtractModel.Outcome.Waiting, ExtractModel.Outcome.Extracting ->
@@ -62,21 +68,34 @@ private fun SharedOutcome(outcome: ExtractModel.Outcome) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text(stringResource(R.string.revealing), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        is ExtractModel.Outcome.Message -> SharedMessage(outcome.message)
+        is ExtractModel.Outcome.Message -> SharedMessage(outcome.message, contacts)
         is ExtractModel.Outcome.Failed ->
             FormNote(stringResource(outcome.error.explanation), R.drawable.ic_warning, color = MaterialTheme.colorScheme.error)
     }
 }
 
 @Composable
-private fun SharedMessage(message: ExtractedMessage) {
+private fun SharedMessage(message: ExtractedMessage, contacts: List<Contact>?) {
     val context = LocalContext.current
     var copied by rememberSaveable(message) { mutableStateOf(false) }
-    // A destined message names its sender. No contact is saved yet, so every sender is unknown, with
-    // the iPhone's hint to save it from the app.
-    val addressed = message.kind == ExtractedMessage.Kind.Addressed
+    // A destined message names its sender: by name when saved, or as unknown, with the iPhone's hint
+    // to save it from the app.
+    val sender = message.senderCode?.let { code -> contacts?.firstOrNull { it.code == code } }
+    val unknown = message.senderCode != null && sender == null
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (addressed) {
+        if (sender != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.from_sender, sender.name), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (sender.isVerified) {
+                    Icon(
+                        painterResource(R.drawable.ic_verified_filled),
+                        contentDescription = stringResource(R.string.verified),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        } else if (unknown) {
             Text(stringResource(R.string.unknown_sender), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         }
         SelectionContainer {
@@ -94,7 +113,7 @@ private fun SharedMessage(message: ExtractedMessage) {
                 if (copied) R.drawable.ic_check else R.drawable.ic_content_copy,
             )
         }
-        if (addressed) {
+        if (unknown) {
             Text(
                 stringResource(R.string.save_sender_in_app),
                 style = MaterialTheme.typography.bodySmall,
