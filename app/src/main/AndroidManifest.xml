@@ -2,7 +2,8 @@
 <!-- No INTERNET (ADR-0006). Two permissions, each asked for only when it is needed: storage on
      Android 8 and 9, when the image is saved to the gallery (from Android 10 the gallery takes it
      without one), and the camera, when «Ler QR» is tapped (issue #7). -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -26,15 +27,42 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.Hide">
 
+        <!-- One instance only: a contact link tapped in another app comes to the one already open,
+             so that Ocultar and Extrair keep what they had. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- A contact link, https://app.hideapp.uk/#contacto=<code> (ADR-0004), opens Contactos with
+             the code filled in. Only the fragment tells it apart from the other links of the HIDE
+             web, and only Android 15 filters by fragment: before it the group below is ignored, the
+             filter would take every link of the HIDE web, and so this alias is off there
+             (opens_contact_links). The domain's assetlinks.json is docs/assetlinks.md. -->
+        <activity-alias
+            android:name=".ContactLink"
+            android:enabled="@bool/opens_contact_links"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter
+                android:autoVerify="true"
+                tools:targetApi="35">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="app.hideapp.uk" />
+                <uri-relative-filter-group>
+                    <data android:fragmentPrefix="contacto=" />
+                </uri-relative-filter-group>
+            </intent-filter>
+        </activity-alias>
 
         <!-- «Partilhar → HIDE»: one image from another app's share sheet, extracted in a dialog over
              that app. Only ACTION_SEND: with two or more images (ACTION_SEND_MULTIPLE) HIDE is not

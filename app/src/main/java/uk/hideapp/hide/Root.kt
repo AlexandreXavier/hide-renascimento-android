@@ -11,8 +11,14 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -27,6 +33,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import uk.hideapp.hide.contacts.AddContactSheet
 import uk.hideapp.hide.contacts.ContactDetailScreen
 import uk.hideapp.hide.contacts.ContactsModel
 import uk.hideapp.hide.contacts.ContactsScreen
@@ -64,18 +71,41 @@ enum class Tab(
     Contacts("contacts", R.string.contacts, R.drawable.ic_group, R.drawable.ic_group_filled),
 }
 
+/** Shows [tab], as it was left: each tab keeps its state while another is shown. */
+private fun NavHostController.show(tab: Tab) =
+    navigate(tab.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
 /**
  * The app: a navigation bar with Ocultar, Extrair and Contactos. Each tab keeps its state while
  * another is shown, as on the iPhone.
+ *
+ * [openedLink] is a contact link the app was opened with: Contactos shows «Adicionar contacto» with
+ * it, and [onLinkTaken] is called once it has.
  */
 @Composable
-fun Root() {
+fun Root(openedLink: String? = null, onLinkTaken: () -> Unit = {}) {
     val navController = rememberNavController()
     // The identity of this device, one for every tab, as RootView gives it to them on the iPhone.
     val identity: IdentityModel = viewModel()
     // And its contacts, likewise.
     val contacts: ContactsModel = viewModel()
     val entry by navController.currentBackStackEntryAsState()
+    // A contact link tapped anywhere: to Contactos, with the code filled in. Ocultar and Extrair
+    // keep what they had. Each link is a new opening of the sheet, so that a second one replaces the
+    // first.
+    var linkToAdd by rememberSaveable { mutableStateOf<String?>(null) }
+    var linkOpenings by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(openedLink) {
+        val link = openedLink ?: return@LaunchedEffect
+        navController.show(Tab.Contacts)
+        linkToAdd = link
+        linkOpenings++
+        onLinkTaken()
+    }
     Scaffold(
         // The bar takes the bottom inset; each tab takes the top one with its own app bar.
         contentWindowInsets = WindowInsets(0),
@@ -85,13 +115,7 @@ fun Root() {
                     val selected = entry?.destination?.hierarchy?.any { it.route == tab.route } == true
                     NavigationBarItem(
                         selected = selected,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { navController.show(tab) },
                         icon = {
                             Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null)
                         },
@@ -138,6 +162,9 @@ fun Root() {
                     )
                 }
             }
+        }
+        linkToAdd?.let { link ->
+            key(linkOpenings) { AddContactSheet(contacts, onClose = { linkToAdd = null }, initialCode = link) }
         }
     }
 }

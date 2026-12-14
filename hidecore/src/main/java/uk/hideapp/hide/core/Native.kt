@@ -56,6 +56,9 @@ internal object Native {
     /** The link another person opens to save [code] as a contact. */
     @JvmStatic external fun link(code: String): String
 
+    /** Whether [url] is a contact link, even one whose code is broken. */
+    @JvmStatic external fun isContactLink(url: String): Boolean
+
     /** The QR code of [text] as a PNG, [scale] pixels per module, or null when it does not fit. */
     @JvmStatic external fun qrPng(text: String, scale: Int): ByteArray?
 

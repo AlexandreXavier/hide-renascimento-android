@@ -21,7 +21,7 @@ A HIDE para Android repete o comportamento pretendido da HIDE para iPhone e iPad
 | «Mudar o nome» e «Substituir código» | Alerta com um campo de texto | Diálogo do Material com um campo de texto e os mesmos botões | ADR-0002 |
 | «Apagar contacto» | Folha de confirmação com «Apagar» em vermelho | Diálogo do Material, com a mesma pergunta e a mesma explicação, «Apagar» na cor de erro e «Cancelar» | ADR-0002 |
 | Número da verificação | `.title3` com algarismos de largura fixa | `titleLarge` em letra monoespaçada | Material 3 |
-| Ligação de contacto | Abre a app em qualquer versão suportada | Abre a app só a partir do Android 15; antes abre a HIDE web | ADR-0004 |
+| Ligação de contacto | Abre a app em qualquer versão suportada | Abre a app só a partir do Android 15, em Contactos com «Adicionar contacto» preenchido, como no iPhone; antes abre a HIDE web, e o código entra na app colando-o ou por QR. Até `app.hideapp.uk` servir o `assetlinks.json` (`docs/assetlinks.md`), só abre a app se a pessoa ativar «Abrir links suportados» | ADR-0004 |
 | Capas HEIC | Abrem sempre (ImageIO) | Abrem onde o sistema as descodifica; noutros casos são recusadas com uma mensagem | ADR-0005 |
 | Ler QR | Só em aparelhos com chip A12 ou mais recente, nunca no simulador | Em qualquer aparelho com câmara: a CameraX dá as imagens e o leitor do `hide-core` (rxing, uma versão em Rust do ZXing) lê o QR nelas, sem rede; num emulador, a câmara emulada não mostra QR | ADR-0006 |
 | «Nova mensagem» | Aparece quando uma partilha é concluída ou a imagem fica em Fotografias | Aparece quando se escolhe um destino na folha de partilha ou a imagem fica na galeria | A folha de partilha do Android diz o destino escolhido, não se a partilha terminou |
