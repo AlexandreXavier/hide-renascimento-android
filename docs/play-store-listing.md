@@ -15,6 +15,8 @@ Limites do Google Play: nome 30 carateres, descrição breve 80, descrição com
 | Países | Todos menos a França: a França pede a declaração de cifra, como no App Store. A China continental não tem Google Play |
 | Categoria | Utilitários, como no App Store (a Consola não tem «Ferramentas») |
 | Teste fechado | Faixa «Alpha», nos mesmos países, com a lista de testadores «novo» do `pt.xani.hide`; comentários para o email de contacto |
+| Assinatura | O Gradle assina o AAB com a chave de carregamento «HIDE Android Upload»; o Google Play guarda a chave da app e assina com ela o que distribui |
+| Proteção automática | Ligada, por decisão do dono: o Google Play junta ao que distribui código seu contra cópias e alterações. Contraria o ADR-0006 no que o Google Play distribui; o AAB que o Gradle gera continua sem bibliotecas da Google |
 | Classificação etária | Questionário IARC, categoria «Todos os outros tipos de aplicações», com todas as respostas «Não»: sem interação entre utilizadores dentro da app, sem localização, sem compras dentro da app |
 | Público-alvo | A partir dos 13 anos: a app não é feita para crianças, e abaixo dos 13 aplicar-se-ia a política Famílias |
 | Anúncios | Não tem |
@@ -44,7 +46,7 @@ TWO KINDS OF MESSAGE
 HOW IT WORKS
 1. Choose a cover image from Photos or Files.
 2. Write the message and choose who it is for.
-3. Share the image, or save it to Photos.
+3. Share the image, or save it to the gallery.
 
 To reveal a message, choose the image in HIDE, or use Share → HIDE on a photo you received, without saving it first.
 
@@ -82,7 +84,7 @@ DOS TIPOS DE MENSAJE
 CÓMO FUNCIONA
 1. Elige una imagen de cobertura en Fotos o en Archivos.
 2. Escribe el mensaje y elige para quién es.
-3. Comparte la imagen o guárdala en Fotos.
+3. Comparte la imagen o guárdala en la galería.
 
 Para extraer un mensaje, elige la imagen en HIDE, o usa Compartir → HIDE en una foto que recibiste, sin guardarla antes.
 
@@ -120,7 +122,7 @@ DOIS TIPOS DE MENSAGEM
 COMO FUNCIONA
 1. Escolha uma imagem de cobertura em Fotografias ou em Ficheiros.
 2. Escreva a mensagem e escolha para quem é.
-3. Partilhe a imagem ou guarde-a em Fotografias.
+3. Partilhe a imagem ou guarde-a na galeria.
 
 Para extrair uma mensagem, escolha a imagem na HIDE, ou use Partilhar → HIDE numa fotografia que recebeu, sem a guardar primeiro.
 
