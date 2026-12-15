@@ -14,7 +14,7 @@ Limites do Google Play: nome 30 carateres, descrição breve 80, descrição com
 | Preço | 2,99 € em Portugal, com IVA. A Consola pede o preço sem imposto: 2,43 €, que com os 23 % dá 2,99 €, e converte-o para os outros países |
 | Países | Todos menos a França: a França pede a declaração de cifra, como no App Store. A China continental não tem Google Play |
 | Categoria | Utilitários, como no App Store (a Consola não tem «Ferramentas») |
-| Teste fechado | Faixa «Alpha», nos mesmos países, com a lista de testadores «novo» do `pt.xani.hide`; comentários para o email de contacto |
+| Teste fechado | Faixa «Alpha», nos mesmos países, com a lista de testadores «novo» do `pt.xani.hide`; comentários para o email de contacto. Como a app é paga, os testadores do teste fechado também pagam os 2,99 €; só os do teste interno a instalam de graça. Para lha oferecer, a Consola tem códigos promocionais |
 | Assinatura | O Gradle assina o AAB com a chave de carregamento «HIDE Android Upload»; o Google Play guarda a chave da app e assina com ela o que distribui |
 | Proteção automática | Ligada, por decisão do dono: o Google Play junta ao que distribui código seu contra cópias e alterações. Contraria o ADR-0006 no que o Google Play distribui; o AAB que o Gradle gera continua sem bibliotecas da Google |
 | Classificação etária | Questionário IARC, categoria «Todos os outros tipos de aplicações», com todas as respostas «Não»: sem interação entre utilizadores dentro da app, sem localização, sem compras dentro da app |
