@@ -28,8 +28,20 @@ android {
         generateLocaleConfig = true
     }
 
+    signingConfigs {
+        // The upload key (issue #12) stays outside the repository: its file and passwords come from the
+        // HIDE_UPLOAD_* variables, and without them a release build is left unsigned.
+        create("upload") {
+            System.getenv("HIDE_UPLOAD_STORE_FILE")?.let { storeFile = file(it) }
+            storePassword = System.getenv("HIDE_UPLOAD_STORE_PASSWORD")
+            keyAlias = System.getenv("HIDE_UPLOAD_KEY_ALIAS")
+            keyPassword = System.getenv("HIDE_UPLOAD_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
+            if (System.getenv("HIDE_UPLOAD_STORE_FILE") != null) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
